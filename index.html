@@ -7,7 +7,7 @@
 <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
 <script src="https://unpkg.com/lucide@0.383.0/dist/umd/lucide.min.js"></script>
 <style>
-:root{--bg:#0f172a;--card:#1e293b;--card2:#273449;--line:#334155;--text:#e2e8f0;--mute:#94a3b8;--bad:#f87171;--acc:#fbbf24;--acc2:#fbbf24;--accd:rgba(251,191,36,.12)}
+:root{--bg:#0f172a;--card:#1e293b;--card2:#273449;--line:#334155;--text:#e2e8f0;--mute:#94a3b8;--bad:#f87171;--acc:#fbbf24;--acc2:#fbbf24;--accd:rgba(251,191,36,.12);--onacc:#0f172a}
 body[data-view=bible]{--acc:#60a5fa;--acc2:#fbbf24;--accd:rgba(96,165,250,.13)}
 body[data-view=logic]{--acc:#34d399;--acc2:#22d3ee;--accd:rgba(52,211,153,.12)}
 body{background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,-apple-system,sans-serif;margin:0;transition:background .3s}
@@ -22,7 +22,7 @@ body{background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,-ap
 .mute{color:var(--mute)}.acc{color:var(--acc)}.acc2{color:var(--acc2)}
 .btn{display:inline-flex;align-items:center;gap:.4rem;padding:.45rem .8rem;border-radius:8px;border:1px solid var(--line);background:var(--card2);color:var(--text);font-size:.85rem;cursor:pointer;transition:border-color .15s,background .15s,color .15s;white-space:nowrap}
 .btn:hover{border-color:var(--acc)}
-.btn-acc{background:var(--acc);color:#0f172a;border-color:var(--acc);font-weight:600}
+.btn-acc{background:var(--acc);color:var(--onacc);border-color:var(--acc);font-weight:600}
 .btn-acc:hover{filter:brightness(1.1)}
 .ib{background:none;border:0;color:var(--mute);cursor:pointer;padding:.3rem;border-radius:6px;display:inline-flex;transition:color .15s,background .15s}
 .ib:hover:not(:disabled){color:var(--text);background:var(--card2)}
@@ -46,7 +46,7 @@ input[type=checkbox]:checked::after{transform:rotate(45deg) scale(1)}
 .chip.active{background:var(--accd);color:var(--acc);border-color:var(--acc)}
 .tag{font-size:.72rem;padding:.1rem .5rem;border-radius:999px;background:var(--card2);border:1px solid var(--line);color:var(--mute)}
 .badge{display:inline-block;font-size:.76rem;font-weight:600;padding:.15rem .6rem;border-radius:999px;background:var(--accd);color:var(--acc);border:1px solid var(--acc);transition:all .3s}
-.badge.full{background:var(--acc);color:#0f172a}
+.badge.full{background:var(--acc);color:var(--onacc)}
 .bar{height:8px;background:var(--bg);border-radius:99px;overflow:hidden}
 .bar>div{height:100%;background:linear-gradient(90deg,var(--acc),#f97316);border-radius:99px;transition:width .6s cubic-bezier(.2,.8,.2,1)}
 .step{border-top:1px solid var(--line);transition:background .2s,opacity .2s}
@@ -84,10 +84,32 @@ body[data-view=media]{--acc:#fb7185;--acc2:#fdba74;--accd:rgba(251,113,133,.13)}
 details.story[open]{border-color:var(--acc)}
 details.story summary{padding:.1rem 0}
 #breathCircle{width:9rem;height:9rem;border-radius:50%;border:2px solid var(--acc);background:radial-gradient(circle,var(--accd),transparent 72%);display:grid;place-items:center;transform:scale(.55);text-align:center}
+/* Sown plum palette (default) */
+body[data-theme=sown]{--bg:#201825;--card:#2b1e2e;--card2:#332233;--line:#6B3F5E;--text:#F0E6E4;--mute:#b8a1ae;
+  background:radial-gradient(900px 620px at 0% 0%,rgba(107,63,94,.55),transparent 62%) no-repeat fixed,var(--bg)}
+body[data-theme=sown][data-view]{--acc:#7DE0C6;--acc2:#C08A9B;--accd:rgba(125,224,198,.12);--onacc:#201825}
+body[data-theme=sown] .btn,body[data-theme=sown] .ib.act,body[data-theme=sown] .badge{border-radius:12px}
+body[data-theme=sown] .card{border-radius:14px}
+body[data-theme=sown] .card:hover{border-color:#8a5a7b}
+body[data-theme=sown] input[type=text],body[data-theme=sown] input[type=search],body[data-theme=sown] input[type=number],body[data-theme=sown] textarea,body[data-theme=sown] select{border-radius:10px}
+@media (prefers-color-scheme:light){
+  body[data-theme=sown]{--bg:#f7eff0;--card:#fffafa;--card2:#f1e3e6;--line:#d8bccb;--text:#2e2133;--mute:#76607a;--bad:#c0392b;
+    background:radial-gradient(900px 620px at 0% 0%,rgba(192,138,155,.28),transparent 62%) no-repeat fixed,var(--bg)}
+  body[data-theme=sown][data-view]{--acc:#0d7a63;--acc2:#8a4a62;--accd:rgba(13,122,99,.1);--onacc:#ffffff}
+  body[data-theme=sown] .pri1{color:#b91c1c}body[data-theme=sown] .pri2{color:#1d4ed8}body[data-theme=sown] .pri3{color:#475569}
+  body[data-theme=sown] .card:hover{border-color:#b98aa1}
+}
+.step .sec{display:none}.step.more .sec{display:inline-flex}
+.modal{display:none;position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);align-items:center;justify-content:center;padding:1rem}
+.modal.open{display:flex}
+#toast{pointer-events:none}
+.app-footer{border-top:1px solid var(--line);color:var(--mute)}
+.app-footer a{color:var(--acc);text-decoration:none;font-weight:600}
+.app-footer a:hover,.app-footer a:focus-visible{text-decoration:underline}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
-<body data-view="goals">
+<body data-view="goals" data-theme="sown">
 <div class="flex flex-col md:flex-row" style="min-height:100vh">
 
   <aside class="side p-4">
@@ -109,16 +131,33 @@ details.story summary{padding:.1rem 0}
     <header class="px-4 md:px-8 py-4" style="border-bottom:1px solid var(--line)">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div><div id="clockDate" class="font-semibold"></div><div id="clockTime" class="mute text-sm"></div></div>
-        <div class="flex flex-wrap gap-2">
-          <select id="themeSel" class="btn" style="width:auto" aria-label="Theme"></select>
-          <button class="btn" id="exportBtn" aria-label="Backup / Export Data"><i data-lucide="download" class="w-4 h-4"></i><span>Backup / Export Data</span></button>
-          <button class="btn" id="importBtn" aria-label="Import Data"><i data-lucide="upload" class="w-4 h-4"></i><span>Import Data</span></button>
-          <input type="file" id="importFile" accept="application/json" class="hidden">
+        <div class="flex flex-wrap items-center gap-2">
+          <button class="btn" id="focusToggle" aria-expanded="true">Hide focus panel ▴</button>
+          <button class="btn" id="helpBtn">? Help</button>
+          <div style="position:relative">
+            <button class="btn" id="setBtn" aria-haspopup="true" aria-expanded="false">⚙ Settings</button>
+            <div id="setMenu" class="card hidden" style="position:absolute;right:0;top:calc(100% + .4rem);width:16rem;z-index:30;box-shadow:0 12px 30px rgba(0,0,0,.5)">
+              <label class="mute text-xs" for="themeSel">Theme</label>
+              <select id="themeSel" class="mb-3" aria-label="Theme"></select>
+              <div class="grid gap-2">
+                <button class="btn" id="exportBtn" style="justify-content:center">Backup / Export Data</button>
+                <button class="btn" id="importBtn" style="justify-content:center">Import Data</button>
+              </div>
+              <p class="mute text-xs mt-3">Everything is saved in this browser only. Export a backup now and then.</p>
+              <input type="file" id="importFile" accept="application/json" class="hidden">
+            </div>
+          </div>
         </div>
       </div>
-      <div class="grid gap-3 mt-4 lg:grid-cols-2"><div class="inset px-4 py-3">
+      <div id="focusPanel" class="grid gap-3 mt-4 lg:grid-cols-2"><div class="inset px-4 py-3">
         <div class="flex items-center gap-2 mb-2 text-sm font-semibold"><i data-lucide="target" class="w-4 h-4" style="color:#fbbf24"></i>Daily Focus <span class="mute font-normal" id="focusCount"></span></div>
-        <div id="focusList" class="flex flex-wrap gap-2"></div>
+        <div class="mute text-xs mb-3">Pick up to 3 things to finish today. Type a task below and press Enter, or choose a step you already have.</div>
+        <div id="focusList" class="grid gap-2"></div>
+        <div id="focusAdd" class="flex flex-wrap gap-2 mt-2">
+          <input type="text" id="focusInput" placeholder="Type a task for today, press Enter" maxlength="120" aria-label="New task for today" style="flex:1;min-width:12rem">
+          <select id="focusGoal" aria-label="Which goal this task belongs to" style="width:auto;max-width:11rem"></select>
+          <button class="btn btn-acc" id="focusAddBtn">Add</button>
+        </div>
       </div>
       <div class="inset px-4 py-3">
         <div class="flex items-center justify-between mb-2"><div class="text-sm font-semibold flex items-center gap-2"><i data-lucide="timer" class="w-4 h-4 acc2"></i>Focus Timer</div><div class="text-2xl font-semibold" id="tDisp" style="font-variant-numeric:tabular-nums">25:00</div></div>
@@ -137,11 +176,11 @@ details.story summary{padding:.1rem 0}
         <h1 class="text-2xl font-semibold mb-4">Goal Engine</h1>
         <div class="card mb-5" id="wisdomBar"></div>
         <div class="card mb-5">
-          <div class="text-sm font-semibold mb-3">New goal: start with why</div>
+          <div class="text-sm font-semibold mb-1">Add a goal</div>
+          <div class="mute text-xs mb-3">Name it, say why it matters, press Enter. Then add small steps inside the goal.</div>
           <div class="grid gap-2 md:grid-cols-12">
             <input type="text" id="goalInput" class="md:col-span-4" placeholder="Quick add: goal name, then Enter" maxlength="80" aria-label="Quick add goal" autofocus>
-            <input type="text" id="whyInput" class="md:col-span-4" placeholder="Why does this matter to you?" maxlength="200" aria-label="Why">
-            <select id="priInput" class="md:col-span-2" aria-label="Priority"><option value="1">#1 Priority</option><option value="2" selected>#2 Secondary</option><option value="3">#3 Backlog</option></select>
+            <input type="text" id="whyInput" class="md:col-span-6" placeholder="Why does this matter to you?" maxlength="200" aria-label="Why">
             <button class="btn btn-acc md:col-span-2" id="addGoal" style="justify-content:center"><i data-lucide="plus" class="w-4 h-4"></i>Add goal</button>
           </div>
         </div>
@@ -150,6 +189,7 @@ details.story summary{padding:.1rem 0}
             <button class="chip active" data-f="all">All Goals</button>
             <button class="chip" data-f="active">Active</button>
             <button class="chip" data-f="completed">Completed</button>
+            <button class="chip" data-f="archived">Archived</button>
           </div>
           <button class="btn" id="clearDone"><i data-lucide="archive" class="w-4 h-4"></i>Clear Completed Goals</button>
         </div>
@@ -280,6 +320,26 @@ details.story summary{padding:.1rem 0}
         </div>
       </section>
     </main>
+
+    <footer class="app-footer px-4 md:px-8 py-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-sm">
+      <div>Built by <a href="https://sowninteractive.github.io/" target="_blank" rel="noopener noreferrer">Sown Interactive</a></div>
+      <div>Nurturing simple beginnings into living worlds · <a href="mailto:sowninteractive@gmail.com">Contact us</a></div>
+    </footer>
+  </div>
+</div>
+<div id="helpModal" class="modal" role="dialog" aria-modal="true" aria-label="How this dashboard works">
+  <div class="card" style="max-width:34rem;max-height:90vh;overflow:auto">
+    <h2 class="text-xl font-semibold mb-1">Welcome</h2>
+    <p class="mute text-sm mb-4">A quick tour. Reopen it any time with the Help button.</p>
+    <ol class="text-sm" style="list-style:none;padding:0;margin:0;display:grid;gap:.9rem;line-height:1.55">
+      <li>🎯 <b>Goal Engine.</b> Add a goal, write why it matters, then add small steps inside it. Your #1 priority goals float to the top.</li>
+      <li>☀️ <b>Daily Focus (top of the page).</b> Choose up to 3 things to finish today. Press ▶ Start to run the focus timer on one.</li>
+      <li>✝️ 🗽 ☸️ <b>Wisdom tabs.</b> Read, search and filter. Press ☆ Favorite on anything you like and it appears on the Goal Engine screen.</li>
+      <li>📓 <b>Reflection.</b> Write a short end-of-day review: wins, obstacles, lessons.</li>
+      <li>🎧 <b>Media &amp; Focus.</b> Save YouTube links or play built-in focus noise.</li>
+      <li>⚙ <b>Settings.</b> Change the theme, and back up or restore your data.</li>
+    </ol>
+    <button class="btn btn-acc mt-5" id="helpClose" style="justify-content:center;width:100%">Got it, let's start</button>
   </div>
 </div>
 <div id="tagPop" class="card hidden" role="dialog" aria-label="Tags"></div>
@@ -417,7 +477,7 @@ M(`Grit, Resilience & Breaking Generational Chains`,['Growth','Work'],`Do not as
 /* ===== Store (localStorage) ===== */
 const Store={
   KEY:'focus_dashboard_v1',
-  defaults:()=>({goals:[],archived:[],filter:'all',tags:[],itemTags:{},tagFilter:null,theme:'slate',media:[],reflections:[],focusLog:{},timerTask:null,bibleNote:'',logicNote:'',favs:[],customQuotes:[],checks:{date:today(),done:[]}}),
+  defaults:()=>({goals:[],archived:[],filter:'all',tags:[],itemTags:{},tagFilter:null,theme:'sown',themeV:2,media:[],reflections:[],focusLog:{},timerTask:null,bibleNote:'',logicNote:'',favs:[],customQuotes:[],checks:{date:today(),done:[]}}),
   state:null,
   load(){let s={};try{s=JSON.parse(localStorage.getItem(this.KEY))||{};}catch(e){}this.state=Object.assign(this.defaults(),s);return this.state;},
   save(){try{localStorage.setItem(this.KEY,JSON.stringify(this.state));}catch(e){UI.toast('Storage unavailable: changes will not persist.');}}
@@ -426,7 +486,13 @@ const S=Store.load();
 
 /* ===== UI helpers: toast, clipboard, nav, clock ===== */
 const UI={
-  toast(msg,icon='check-circle'){const t=$('toast');t.innerHTML=`<i data-lucide="${icon}" class="w-4 h-4 acc"></i><span>${esc(msg)}</span>`;icons();t.classList.add('show');clearTimeout(this._t);this._t=setTimeout(()=>t.classList.remove('show'),2300);},
+  toast(msg,icon='check-circle',action){
+    const t=$('toast');
+    t.innerHTML=`<i data-lucide="${icon}" class="w-4 h-4 acc"></i><span>${esc(msg)}</span>${action?`<button class="btn" id="toastAct" style="padding:.2rem .65rem">${esc(action.label)}</button>`:''}`;
+    icons();t.style.pointerEvents=action?'auto':'none';
+    if(action)$('toastAct').onclick=()=>{action.fn();t.classList.remove('show');};
+    t.classList.add('show');clearTimeout(this._t);this._t=setTimeout(()=>t.classList.remove('show'),action?7000:2300);
+  },
   async copy(text){
     try{await navigator.clipboard.writeText(text);}
     catch(e){const ta=document.createElement('textarea');ta.value=text;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy');}catch(_){}ta.remove();if(!ok)return this.toast('Copy failed. Select the text manually.','alert-circle');}
@@ -450,6 +516,7 @@ const UI={
 
 /* ===== Goals ===== */
 const PRI={1:'#1 Priority',2:'#2 Secondary',3:'#3 Backlog'};
+const ONBOARD=`<div class="card" style="padding:1.5rem"><h3 class="font-semibold mb-3">Getting started</h3><ol class="text-sm" style="list-style:decimal;padding-left:1.2rem;line-height:1.9"><li><b>Name a goal and write your why</b> in the box above, then press Enter.</li><li><b>Break it into small sub-steps</b> inside the goal card.</li><li><b>Choose up to 3 things for today</b> in Daily Focus at the top: type a task and press Enter, or pick an existing step.</li><li><b>Press Start</b> next to a step to run the focus timer on it.</li></ol></div>`;
 const Goals={
   prev:{},
   pct:g=>g.steps.length?Math.round(g.steps.filter(s=>s.done).length/g.steps.length*100):0,
@@ -457,17 +524,22 @@ const Goals={
   badge:g=>{const n=g.steps.length,d=g.steps.filter(s=>s.done).length;return n?`${d}/${n} Steps Completed - ${Goals.pct(g)}%`:'No steps yet';},
   pinned:()=>S.goals.reduce((n,g)=>n+g.steps.filter(s=>s.pinned).length,0),
   touch(g){g.touched=today();},
+  snap(){return JSON.stringify([S.goals,S.archived]);},
+  restore(sn){const[a,b]=JSON.parse(sn);S.goals=a;S.archived=b;Store.save();this.render();},
   fstat:s=>(s.focusSec||s.sessions)?`🍅 ${s.sessions||0} · ${Math.round((s.focusSec||0)/60)}m`:'',
-  stepHtml(g,s,i){return `<li class="step flex items-center gap-3 py-2 ${s.done?'done':''}" data-s="${s.id}">
+  stepHtml(g,s,i){return `<li class="step flex flex-wrap items-center gap-x-3 gap-y-1 py-2 ${s.done?'done':''}" data-s="${s.id}">
     <input type="checkbox" data-a="toggle" ${s.done?'checked':''} aria-label="Complete step">
-    <span class="step-text flex-1 text-sm break-words">${esc(s.text)}</span>
+    <span class="step-text flex-1 text-sm break-words" style="min-width:8rem">${esc(s.text)}</span>
     <span class="fstat mute text-xs">${this.fstat(s)}</span>
-    <span class="acts flex">
-      <button class="ib" data-a="up" ${i===0?'disabled':''} title="Move up" aria-label="Move up"><i data-lucide="chevron-up" class="w-4 h-4"></i></button>
-      <button class="ib" data-a="down" ${i===g.steps.length-1?'disabled':''} title="Move down" aria-label="Move down"><i data-lucide="chevron-down" class="w-4 h-4"></i></button>
-      <button class="ib" data-a="focus" title="Attach focus timer" aria-label="Attach focus timer"><i data-lucide="timer" class="w-4 h-4"></i></button>
-      <button class="ib ${s.pinned?'on':''}" data-a="pin" title="${s.pinned?'Unpin from':'Pin to'} Daily Focus" aria-label="Pin to Daily Focus"><i data-lucide="${s.pinned?'pin-off':'pin'}" class="w-4 h-4"></i></button>
-      <button class="ib del" data-a="delStep" title="Delete step" aria-label="Delete step"><i data-lucide="x" class="w-4 h-4"></i></button>
+    <span class="flex items-center gap-1">
+      <button class="ib act ${s.pinned?'on':''}" data-a="pin" aria-pressed="${!!s.pinned}" title="${s.pinned?'Remove from Daily Focus':'Add to Daily Focus (max 3)'}">${s.pinned?'★ Today':'☆ Today'}</button>
+      <button class="ib act" data-a="startFocus" title="Start the focus timer on this step">▶ Start</button>
+      <button class="ib" data-a="more" title="More: reorder or delete" aria-label="More actions">⋯</button>
+    </span>
+    <span class="sec items-center gap-1">
+      <button class="ib" data-a="up" ${i===0?'disabled':''} title="Move up" aria-label="Move up">▲</button>
+      <button class="ib" data-a="down" ${i===g.steps.length-1?'disabled':''} title="Move down" aria-label="Move down">▼</button>
+      <button class="ib del" data-a="delStep" title="Delete step" aria-label="Delete step">✕</button>
     </span></li>`;},
   cardHtml(g){return `<article class="card" data-g="${g.id}">
       <div class="flex items-start justify-between gap-3 mb-3">
@@ -485,16 +557,20 @@ const Goals={
       <div class="mb-2"><span class="badge ${this.done(g)?'full':''}" data-badge>${this.badge(g)}</span></div>
       <div class="bar mb-4"><div data-bar data-w="${this.pct(g)}" style="width:${this.prev[g.id]??0}%"></div></div>
       <ul class="mb-4" style="list-style:none;margin:0;padding:0">${g.steps.map((s,i)=>this.stepHtml(g,s,i)).join('')}</ul>
-      <div class="flex gap-2"><input type="text" class="stepInput" placeholder="Add a sub-step" maxlength="120" aria-label="New sub-step"><button class="btn" data-a="addStep"><i data-lucide="plus" class="w-4 h-4"></i>Add</button></div>
+      <div class="flex gap-2"><input type="text" class="stepInput" placeholder="Add a small next step, press Enter" maxlength="120" aria-label="New sub-step"><button class="btn" data-a="addStep"><i data-lucide="plus" class="w-4 h-4"></i>Add</button></div>
     </article>`;},
   render(){
     document.querySelectorAll('#goalFilters .chip').forEach(c=>c.classList.toggle('active',c.dataset.f===S.filter));
+    if(S.filter==='archived'){
+      $('goalGrid').innerHTML=S.archived.length?`<p class="mute text-sm mb-3">Completed goals you cleared. Restore one to bring it back.</p><div class="grid gap-3 grid-cols-1 xl:grid-cols-2">${S.archived.map(g=>`<div class="card" data-g="${g.id}"><div class="flex items-start justify-between gap-3"><div class="min-w-0"><h3 class="font-semibold break-words">${esc(g.title)}</h3><div class="mute text-xs">${g.steps.length} steps · archived ${esc(g.archivedOn||'')}</div>${g.why?`<div class="text-sm mt-2" style="font-style:italic">${esc(g.why)}</div>`:''}</div><div class="flex gap-2 flex-none"><button class="btn" data-a="restore">Restore</button><button class="btn" data-a="purge">Delete</button></div></div></div>`).join('')}</div>`:'<div class="card mute text-center" style="padding:2.5rem">No archived goals. Goals you clear with "Clear Completed Goals" are kept here.</div>';
+      this.renderFocus();Tags.renderBar();Timer.renderTasks();icons();return;
+    }
     const list=S.goals.filter(g=>(S.filter==='all'||(S.filter==='completed'?this.done(g):!this.done(g)))&&(!S.tagFilter||g.tags.includes(S.tagFilter)));
     const rank=(a,b)=>(this.done(a)-this.done(b))||(a.pri-b.pri);
     const now=list.filter(g=>g.touched===today()).sort((a,b)=>a.pri-b.pri),old=list.filter(g=>g.touched!==today()).sort(rank);
     const grid=a=>`<div class="grid gap-5 grid-cols-1 xl:grid-cols-2">${a.map(g=>this.cardHtml(g)).join('')}</div>`;
     $('goalGrid').innerHTML=!list.length
-      ?`<div class="card mute text-center" style="padding:2.5rem">${S.goals.length?'No goals match these filters.':'No goals yet. Name a goal, write your why, and press Enter.'}</div>`
+      ?(S.goals.length?'<div class="card mute text-center" style="padding:2.5rem">No goals match these filters.</div>':ONBOARD)
       :`<h2 class="font-semibold mb-3">Active Today <span class="mute font-normal text-sm">(${now.length})</span></h2>`+(now.length?grid(now):'<p class="mute text-sm">Nothing touched today. Work on any goal below to bring it here.</p>')
        +(old.length?`<div class="divider"><span>Previous Days / Older Goals (${old.length})</span></div>`+grid(old):'');
     requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('[data-bar]').forEach(b=>{b.style.width=b.dataset.w+'%';this.prev[b.closest('[data-g]').dataset.g]=+b.dataset.w;})));
@@ -509,12 +585,24 @@ const Goals={
   paintFocus(){S.goals.forEach(g=>{const c=document.querySelector(`#goalGrid [data-g="${g.id}"]`);if(!c)return;g.steps.forEach(s=>{const f=c.querySelector(`[data-s="${s.id}"] .fstat`);if(f)f.textContent=this.fstat(s);});});},
   renderFocus(){
     const pins=[];S.goals.forEach(g=>g.steps.forEach(s=>s.pinned&&pins.push({g,s})));
+    const left=3-pins.length;
     $('focusCount').textContent=`(${pins.length}/3)`;
-    $('focusList').innerHTML=pins.length?pins.map(({g,s})=>`<span class="pin-chip" data-g="${g.id}" data-s="${s.id}">
-      <input type="checkbox" data-a="toggle" ${s.done?'checked':''} aria-label="Complete focus step">
-      <span title="${esc(g.title)}" style="${s.done?'text-decoration:line-through;color:var(--mute)':''}">${esc(s.text)}</span>
-      <button class="ib" data-a="pin" aria-label="Unpin"><i data-lucide="x" class="w-3 h-3"></i></button></span>`).join('')
-      :'<span class="mute text-sm">Pin up to 3 sub-steps from your goals to keep them here.</span>';
+    const open=[];S.goals.forEach(g=>g.steps.filter(x=>!x.done&&!x.pinned).forEach(x=>open.push([x.id,`${g.title} › ${x.text}`])));
+    const rows=pins.map(({g,s})=>`<div class="flex items-center gap-2 p-2" data-g="${g.id}" data-s="${s.id}" style="background:var(--accd);border:1px solid var(--acc);border-radius:10px">
+      <input type="checkbox" data-a="toggle" ${s.done?'checked':''} aria-label="Mark done">
+      <div class="flex-1 min-w-0"><div class="text-sm break-words" style="${s.done?'text-decoration:line-through;color:var(--mute)':''}">${esc(s.text)}</div><div class="mute text-xs">${esc(g.title)}</div></div>
+      <button class="ib act" data-a="startFocus" title="Start the focus timer on this step">▶ Start</button>
+      <button class="ib" data-a="pin" title="Remove from Daily Focus" aria-label="Remove from Daily Focus">✕</button></div>`);
+    if(pins.length&&pins.every(p=>p.s.done))rows.push('<div class="text-sm acc p-1">All done for today. Nice work.</div>');
+    for(let n=pins.length+1;n<=3;n++)rows.push(`<div class="mute text-sm p-2" style="border:1px dashed var(--line);border-radius:10px">${n}. Empty slot</div>`);
+    if(left>0&&open.length)rows.push(`<select data-a="pickStep" aria-label="Choose an existing step"><option value="">Or choose a step you already have…</option>${open.map(o=>`<option value="${o[0]}">${esc(o[1])}</option>`).join('')}</select>`);
+    if(left<=0)rows.push('<div class="mute text-xs">Daily Focus is full. Finish or remove a step to add another.</div>');
+    $('focusList').innerHTML=rows.join('');
+    $('focusAdd').style.display=left>0?'flex':'none';
+    const sel=$('focusGoal'),cur=sel.value,real=S.goals.filter(g=>!g.quick);
+    sel.innerHTML='<option value="">Quick tasks (no goal)</option>'+real.map(g=>`<option value="${g.id}">${esc(g.title)}</option>`).join('');
+    if(real.some(g=>g.id===cur))sel.value=cur;
+    sel.style.display=real.length?'':'none';
   },
   renderWisdom(){
     const list=S.favs.map(id=>Hub.items[id]).filter(Boolean);
@@ -523,28 +611,38 @@ const Goals={
   },
   add(){
     const t=$('goalInput').value.trim();if(!t)return;
-    S.goals.unshift({id:uid(),title:t,why:$('whyInput').value.trim(),pri:+$('priInput').value,tags:[],steps:[],created:today(),touched:today()});
+    S.goals.unshift({id:uid(),title:t,why:$('whyInput').value.trim(),pri:2,tags:[],steps:[],created:today(),touched:today()});
     $('goalInput').value='';$('whyInput').value='';Store.save();this.render();UI.toast('Goal added','target');
   },
   clearDone(){
     const done=S.goals.filter(g=>this.done(g));if(!done.length)return UI.toast('No completed goals to clear','info');
+    const sn=this.snap();
     done.forEach(g=>g.steps.forEach(s=>s.pinned=false));
     S.archived.push(...done.map(g=>Object.assign({},g,{archivedOn:today()})));
     S.goals=S.goals.filter(g=>!this.done(g));Store.save();this.render();
-    UI.toast(`Archived ${done.length} completed goal${done.length>1?'s':''} (kept in your backup)`,'archive');
+    UI.toast(`Archived ${done.length} completed goal${done.length>1?'s':''}`,'archive',{label:'Undo',fn:()=>this.restore(sn)});
   },
   act(e){
     const el=e.target.closest('[data-a]');if(!el)return;const a=el.dataset.a;
-    if(!['toggle','pin','up','down','delStep','delGoal','addStep','focus'].includes(a))return;
+    if(!['toggle','pin','up','down','delStep','delGoal','addStep','focus','startFocus','more','restore','purge'].includes(a))return;
+    if(a==='more'){el.closest('.step').classList.toggle('more');return;}
+    if(a==='restore'||a==='purge'){
+      const id=el.closest('[data-g]').dataset.g,i=S.archived.findIndex(x=>x.id===id);if(i<0)return;
+      const sn=this.snap(),[g]=S.archived.splice(i,1);
+      if(a==='restore'){delete g.archivedOn;g.touched=today();S.goals.unshift(g);}
+      Store.save();this.render();
+      return a==='restore'?UI.toast('Goal restored','rotate-ccw'):UI.toast('Goal deleted','trash-2',{label:'Undo',fn:()=>this.restore(sn)});
+    }
     const host=el.closest('[data-g]');const g=host&&S.goals.find(x=>x.id===host.dataset.g);if(!g)return;
     const sEl=el.closest('[data-s]');const s=sEl&&g.steps.find(x=>x.id===sEl.dataset.s);
     if(a==='toggle'){if(e.type!=='change'||!s)return;s.done=el.checked;this.touch(g);Store.save();this.paint(g);this.renderFocus();Timer.renderTasks();icons();return;}
     if(e.type==='change')return;
     if(a==='focus'){if(!s)return;S.timerTask=s.id;Store.save();Timer.renderTasks();return UI.toast('Timer attached to this sub-task','timer');}
-    if(a==='delGoal'){if(!confirm('Delete this goal and all its steps?'))return;S.goals=S.goals.filter(x=>x!==g);}
+    if(a==='startFocus'){if(!s)return;S.timerTask=s.id;Store.save();Timer.renderTasks();if(Timer.run)Timer.pause();Timer.start();return UI.toast('Focus timer started','timer');}
+    if(a==='delGoal'){const sn=this.snap();S.goals=S.goals.filter(x=>x!==g);Store.save();this.render();return UI.toast('Goal deleted','trash-2',{label:'Undo',fn:()=>this.restore(sn)});}
     else if(a==='addStep'){const i=host.querySelector('.stepInput'),t=i.value.trim();if(!t)return;g.steps.push({id:uid(),text:t,done:false,pinned:false});this.touch(g);}
     else if(!s)return;
-    else if(a==='delStep')g.steps=g.steps.filter(x=>x!==s);
+    else if(a==='delStep'){const sn=this.snap();g.steps=g.steps.filter(x=>x!==s);Store.save();this.render();return UI.toast('Step deleted','trash-2',{label:'Undo',fn:()=>this.restore(sn)});}
     else if(a==='up'||a==='down'){const i=g.steps.indexOf(s),j=a==='up'?i-1:i+1;if(j<0||j>=g.steps.length)return;[g.steps[i],g.steps[j]]=[g.steps[j],g.steps[i]];this.touch(g);}
     else if(a==='pin'){if(!s.pinned&&this.pinned()>=3)return UI.toast('Daily Focus holds 3 steps. Unpin one first.','pin');s.pinned=!s.pinned;}
     Store.save();this.render();
@@ -557,6 +655,22 @@ const Goals={
     const h=e=>{if(e.target.closest('#goalGrid,#focusList'))this.act(e);};
     document.addEventListener('click',e=>{if(!e.target.matches('input[type=checkbox]'))h(e);});
     document.addEventListener('change',e=>{if(e.target.matches('input[type=checkbox]'))h(e);});
+    document.addEventListener('change',e=>{
+      const t=e.target;if(!t.dataset||t.dataset.a!=='pickStep'||!t.value)return;
+      if(this.pinned()>=3)return UI.toast('Daily Focus holds 3 steps. Remove one first.','pin');
+      for(const g of S.goals){const s=g.steps.find(x=>x.id===t.value);if(s){s.pinned=true;this.touch(g);break;}}
+      Store.save();this.render();UI.toast('Added to Daily Focus','target');
+    });
+    const addFocus=()=>{
+      const t=$('focusInput').value.trim();if(!t)return;
+      if(this.pinned()>=3)return UI.toast('Daily Focus holds 3 steps. Finish or remove one first.','pin');
+      let g=S.goals.find(x=>x.id===$('focusGoal').value);
+      if(!g){g=S.goals.find(x=>x.quick);if(!g){g={id:uid(),title:'Quick tasks',why:'Small things I decide to do today.',pri:2,tags:[],steps:[],created:today(),touched:today(),quick:true};S.goals.unshift(g);}}
+      g.steps.push({id:uid(),text:t,done:false,pinned:true});this.touch(g);
+      $('focusInput').value='';Store.save();this.render();UI.toast('Added to Daily Focus','target');
+    };
+    $('focusAddBtn').addEventListener('click',addFocus);
+    $('focusInput').addEventListener('keydown',e=>{if(e.key==='Enter')addFocus();});
     const gOf=el=>S.goals.find(x=>x.id===el.closest('[data-g]').dataset.g);
     $('goalGrid').addEventListener('change',e=>{if(e.target.dataset.a!=='pri')return;const g=gOf(e.target);g.pri=+e.target.value;this.touch(g);Store.save();this.render();UI.toast('Moved to '+PRI[g.pri],'flag');});
     $('goalGrid').addEventListener('input',e=>{if(e.target.dataset.a!=='why')return;const g=gOf(e.target);g.why=e.target.value;this.touch(g);clearTimeout(this._w);this._w=setTimeout(()=>Store.save(),300);});
@@ -949,8 +1063,8 @@ const Breath={
 
 /* ===== Themes & app wiring ===== */
 const Theme={
-  names:{slate:'Slate / Dark',obsidian:'Obsidian',amber:'Warm Gold / Amber',forest:'Deep Forest',navy:'Navy Blue'},
-  apply(t){if(!this.names[t])t='slate';document.body.dataset.theme=t;S.theme=t;$('themeSel').value=t;},
+  names:{sown:'Sown Plum (default)',slate:'Slate / Dark',obsidian:'Obsidian',amber:'Warm Gold / Amber',forest:'Deep Forest',navy:'Navy Blue'},
+  apply(t){if(!this.names[t])t='sown';document.body.dataset.theme=t;S.theme=t;$('themeSel').value=t;},
   init(){
     $('themeSel').innerHTML=Object.entries(this.names).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
     this.apply(S.theme);
@@ -961,9 +1075,35 @@ const App={
   migrate(){
     S.goals.concat(S.archived).forEach(g=>{g.pri=g.pri||2;g.why=g.why||'';g.tags=g.tags||[];g.created=g.created||today();g.touched=g.touched||g.created;});
     ['tags','archived','media','reflections','customQuotes','favs'].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[];});
+    if(S.focusOpen===undefined)S.focusOpen=innerWidth>=768;
+    if(S.themeV!==2){S.theme='sown';S.themeV=2;}
     S.itemTags=S.itemTags||{};S.focusLog=S.focusLog||{};
+    if(S.pinDay!==today()){S.goals.forEach(g=>g.steps.forEach(x=>{if(x.pinned&&x.done)x.pinned=false;}));S.pinDay=today();}
   },
   refresh(){this.migrate();Theme.apply(S.theme);Goals.render();Logic.renderChecks();Hub.renderAll();Review.render();Media.render();Timer.renderTasks();}
+};
+
+/* ===== Header controls & help ===== */
+const Chrome={
+  focus(o){S.focusOpen=o;$('focusPanel').style.display=o?'':'none';$('focusToggle').textContent=o?'Hide focus panel ▴':'Show Daily Focus & timer ▾';$('focusToggle').setAttribute('aria-expanded',o);Store.save();},
+  init(){
+    const menu=$('setMenu'),btn=$('setBtn');
+    btn.addEventListener('click',()=>{const closed=menu.classList.toggle('hidden');btn.setAttribute('aria-expanded',!closed);});
+    document.addEventListener('click',e=>{if(!e.target.closest('#setMenu')&&e.target!==btn)menu.classList.add('hidden');});
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'){menu.classList.add('hidden');Help.close();}});
+    $('focusToggle').addEventListener('click',()=>this.focus(!S.focusOpen));
+    this.focus(S.focusOpen);
+  }
+};
+const Help={
+  open(){$('helpModal').classList.add('open');},
+  close(){if(!$('helpModal').classList.contains('open'))return;$('helpModal').classList.remove('open');if(!S.seenHelp){S.seenHelp=true;Store.save();}},
+  init(){
+    $('helpBtn').addEventListener('click',()=>this.open());
+    $('helpClose').addEventListener('click',()=>this.close());
+    $('helpModal').addEventListener('click',e=>{if(e.target.id==='helpModal')this.close();});
+    if(!S.seenHelp)this.open();
+  }
 };
 
 /* ===== Backup / Restore ===== */
@@ -989,7 +1129,7 @@ const Backup={
 };
 
 /* ===== Boot ===== */
-App.migrate();UI.init();Theme.init();Hub.index();Goals.init();Hub.init();Bible.init();Logic.init();Eastern.init();Breath.init();Tags.init();Timer.init();Review.init();Media.init();Backup.init();Hub.renderAll();icons();
+App.migrate();UI.init();Theme.init();Hub.index();Goals.init();Hub.init();Bible.init();Logic.init();Eastern.init();Breath.init();Tags.init();Timer.init();Review.init();Media.init();Backup.init();Chrome.init();Hub.renderAll();icons();Help.init();
 </script>
 </body>
 </html>
