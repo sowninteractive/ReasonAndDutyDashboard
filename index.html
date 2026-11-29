@@ -175,11 +175,6 @@ body[data-theme=sown] input[type=text],body[data-theme=sown] input[type=search],
   transition:opacity .6s,color .4s,background .4s,border-color .4s;
 }
 #view-shrine .shrine-affirm.fade{opacity:0}
-#view-shrine .shrine-affirm .sa-source{
-  display:block;font-style:normal;font-size:.66rem;color:var(--mute);
-  margin-top:5px;letter-spacing:.1em;text-transform:uppercase;
-  transition:color .4s;
-}
 #view-shrine .shrine-stats{
   position:relative;z-index:2;display:grid;
   grid-template-columns:repeat(4,minmax(0,1fr));
@@ -389,13 +384,6 @@ body[data-theme=sown] input[type=text],body[data-theme=sown] input[type=search],
 }
 #view-shrine .shrine-quote-text:focus{background:var(--accd)}
 #view-shrine .shrine-quote-text:empty::before{content:"write an affirmation…";opacity:.55;color:var(--mute)}
-#view-shrine .shrine-quote-author{
-  margin-top:10px;font-size:.7rem;letter-spacing:.15em;text-transform:uppercase;
-  color:var(--mute);outline:none;padding:2px 6px;border-radius:4px;
-  display:inline-block;transition:background .2s;
-}
-#view-shrine .shrine-quote-author:focus{background:var(--accd)}
-#view-shrine .shrine-quote-author:empty::before{content:"— source —";opacity:.6}
 #view-shrine .shrine-quotemark{font-size:1.8rem;color:var(--acc);opacity:.6;line-height:.4}
 #view-shrine #shrineWisdom{
   position:relative;display:flex;gap:12px;width:100%;
@@ -778,7 +766,7 @@ body[data-view=calendar]{--acc:#38bdf8;--acc2:#a5b4fc;--accd:rgba(56,189,248,.14
         <div class="grid gap-5 grid-cols-1 lg:grid-cols-3 mb-8" id="principles"></div>
         <div id="logicFavs" class="mb-6"></div>
         <h2 class="text-lg font-semibold mb-1">Quote deck</h2>
-        <p class="mute text-sm mb-3">Libertarian and classical liberal thinkers, plus self-mastery quotes you supplied. Items marked Unverified have no confirmed source, so check the wording before quoting anyone.</p>
+        <p class="mute text-sm mb-3">Libertarian and classical liberal thinkers, plus self-mastery quotes. Translations vary, so check the wording against the source before citing.</p>
         <div class="flex flex-wrap items-center gap-3 mb-4">
           <input type="search" id="quoteSearch" placeholder="Filter by quote, author, or source" class="max-w-sm" aria-label="Filter quotes">
           <div class="flex flex-wrap gap-2" id="quoteTags"></div>
@@ -946,7 +934,6 @@ body[data-view=calendar]{--acc:#38bdf8;--acc2:#a5b4fc;--accd:rgba(56,189,248,.14
           <div class="shrine-subtitle" id="shrineSubtitle" contenteditable="true" spellcheck="false">a living collection of dreams &amp; intentions</div>
           <div class="shrine-affirm" id="shrineAffirm">
             <span class="sa-text">✦ add a favorite verse or quote to start ✦</span>
-            <span class="sa-source"></span>
           </div>
           <div class="shrine-stats" id="shrineStats"></div>
           <div class="shrine-section-title" id="shrineTitleFocus" contenteditable="true" spellcheck="false">Today’s Focus</div>
@@ -961,16 +948,16 @@ body[data-view=calendar]{--acc:#38bdf8;--acc2:#a5b4fc;--accd:rgba(56,189,248,.14
           <div id="shrineWisdom"></div>
           <div id="shrineOfferings"></div>
           <div class="shrine-offerbar">
-            <button data-so="✨">✨ Sparkle</button>
-            <button data-so="🌿">🌿 Growth</button>
-            <button data-so="🌙">🌙 Dream</button>
-            <button data-so="🔥">🔥 Passion</button>
-            <button data-so="🪷">🪷 Clarity</button>
-            <button data-so="🌈">🌈 Joy</button>
-            <button data-so="⭐">⭐ Star</button>
-            <button data-so="🦋">🦋 Change</button>
-            <button data-so="🌻">🌻 Abundance</button>
-            <button data-so="💫">💫 Magic</button>
+            <button data-so="✨" title="Sparkle" aria-label="Add Sparkle">✨</button>
+            <button data-so="🌿" title="Growth" aria-label="Add Growth">🌿</button>
+            <button data-so="🌙" title="Dream" aria-label="Add Dream">🌙</button>
+            <button data-so="🔥" title="Passion" aria-label="Add Passion">🔥</button>
+            <button data-so="🪷" title="Clarity" aria-label="Add Clarity">🪷</button>
+            <button data-so="🌈" title="Joy" aria-label="Add Joy">🌈</button>
+            <button data-so="⭐" title="Star" aria-label="Add Star">⭐</button>
+            <button data-so="🦋" title="Change" aria-label="Add Change">🦋</button>
+            <button data-so="🌻" title="Abundance" aria-label="Add Abundance">🌻</button>
+            <button data-so="💫" title="Magic" aria-label="Add Magic">💫</button>
           </div>
         </div>
       </section>
@@ -1032,7 +1019,7 @@ const HEART={
 /* ===== Content data ===== */
 const V=(ref,cat,tags,text,ver)=>({ref,cat,tags,text,ver:ver||'ESV',part:'Scripture'});
 const P=(by,cat,tags,text,flag)=>({by,cat,tags,text,flag,part:'Saints & Popes'});
-let _m=0;const M=(cat,tags,text)=>({id:'m'+(++_m),text,by:'Stefan Molyneux',src:'Source not verified',flag:'Unverified',cat,tags});
+let _m=0;const M=(cat,tags,text)=>({id:'m'+(++_m),text,by:'Stefan Molyneux',src:'',cat,tags});
 const D1='Diligence, Work Ethic & Stewardship',D2='Perseverance, Grit & Trials',D3='Wisdom, Discernment & Truth',D4='Courage & Duty';
 const Data={
 verses:[
@@ -1997,7 +1984,7 @@ const Shrine=(function(){
       frame:S_.frame,collage:S_.collage,
       photos:Array.from(document.querySelectorAll('#shrinePhotoGrid .shrine-photo')).map(f=>({src:f.querySelector('img').src,caption:f.querySelector('.shrine-caption').textContent||'',pos:f.querySelector('img').style.getPropertyValue('--img-pos')||'center',filter:f.dataset.filter||'none',x:f.dataset.x||'',y:f.dataset.y||'',w:f.dataset.w||''})),
       memories:Array.from(document.querySelectorAll('#shrineMemories .shrine-memory span')).map(x=>x.textContent),
-      quotes:Array.from(document.querySelectorAll('#shrineQuotes .shrine-quote')).map(q=>({text:q.querySelector('.shrine-quote-text').textContent,author:q.querySelector('.shrine-quote-author').textContent})),
+      quotes:Array.from(document.querySelectorAll('#shrineQuotes .shrine-quote')).map(q=>({text:q.querySelector('.shrine-quote-text').textContent})),
       offerings:Array.from(document.querySelectorAll('#shrineOfferings .shrine-offering')).map(o=>o.textContent)};
   }
   let saveWarned=false;
@@ -2042,7 +2029,7 @@ const Shrine=(function(){
       if(!d.photos||!d.photos.length)showPhotoHint();
       (d.memories||[]).forEach(addMemory);
       if(!d.memories||!d.memories.length)checkMemoriesEmpty();
-      (d.quotes||[]).forEach(q=>addQuote(q.text,q.author));
+      (d.quotes||[]).forEach(q=>addQuote(q.text));
       if(!d.quotes||!d.quotes.length)checkQuotesEmpty();
       (d.offerings||[]).forEach(o=>addOffering(o,false));
       ready=true;
@@ -2334,16 +2321,15 @@ const Shrine=(function(){
     }
   }
 
-  function addQuote(text,author,focus){
+  function addQuote(text,focus){
     const box=$id('shrineQuotes');const stale=box.querySelector('.shrine-empty');if(stale)stale.remove();
     const card=document.createElement('div');card.className='shrine-quote';
     const mark=document.createElement('div');mark.className='shrine-quotemark';mark.textContent='“';
     const qt=document.createElement('div');qt.className='shrine-quote-text';qt.contentEditable='true';qt.spellcheck=false;qt.setAttribute('role','textbox');qt.setAttribute('aria-label','Affirmation text');qt.textContent=text||'';qt.addEventListener('input',limited(qt,400));
-    const qa=document.createElement('div');qa.className='shrine-quote-author';qa.contentEditable='true';qa.spellcheck=false;qa.setAttribute('role','textbox');qa.setAttribute('aria-label','Affirmation author');qa.textContent=author||'';qa.addEventListener('input',limited(qa,80));
     const x=document.createElement('button');x.textContent='×';x.title='Remove';x.setAttribute('aria-label','Remove affirmation');
     x.style.cssText='position:absolute;top:4px;right:4px;background:#c08497;color:#fff;border:0;border-radius:50%;width:18px;height:18px;font-size:11px;line-height:1;transition:.2s;cursor:pointer';
     x.addEventListener('click',()=>{card.remove();checkQuotesEmpty();scheduleSave();});
-    card.append(mark,qt,qa,x);removable(x);box.appendChild(card);
+    card.append(mark,qt,x);removable(x);box.appendChild(card);
     if(focus)setTimeout(()=>{
       if(!qt.isConnected)return;                 /* cleared or re-rendered while we waited */
       qt.focus();const r=document.createRange();r.selectNodeContents(qt);r.collapse(false);const s=window.getSelection();if(!s)return;s.removeAllRanges();s.addRange(r);
@@ -2438,13 +2424,12 @@ const Shrine=(function(){
     const own=Array.from(document.querySelectorAll('#shrineQuotes .shrine-quote-text')).map(x=>x.textContent.trim()).filter(Boolean).map(t=>({text:t,src:'my affirmation'}));
     const pool=[...favs,...own];
     if(!pool.length&&window.Eastern&&Eastern.dailySaying){const d=Eastern.dailySaying();if(d)pool.push({text:d.text,src:d.label});}
-    const el=$id('shrineAffirm'),st=el.querySelector('.sa-text'),so=el.querySelector('.sa-source');
-    if(!pool.length){st.textContent='✦ add a favorite verse or quote to start ✦';so.textContent='';return;}
+    const el=$id('shrineAffirm'),st=el.querySelector('.sa-text');
+    if(!pool.length){st.textContent='✦ add a favorite verse or quote to start ✦';return;}
     el.classList.add('fade');
     setTimeout(()=>{
       const pick=pool[affIdx%pool.length];const t=pick.text||'';
       st.textContent='✦ '+(t.length>140?t.slice(0,140)+'…':t)+' ✦';
-      so.textContent=pick.src||'';
       affIdx++;el.classList.remove('fade');
     },400);
   }
@@ -2466,7 +2451,7 @@ const Shrine=(function(){
     $id('shrineSurface').addEventListener('dragover',e=>e.preventDefault());
     $id('shrineSurface').addEventListener('drop',e=>{e.preventDefault();Array.from(e.dataTransfer.files).forEach(readPhoto);});
     $id('shrineAddMemory').addEventListener('click',()=>{const t=prompt('Write an intention — one sentence is enough:');if(t&&t.trim())addMemory(t.trim());checkMemoriesEmpty();});
-    $id('shrineAddQuote').addEventListener('click',()=>{addQuote('','',true);checkQuotesEmpty();toast('Type your affirmation','quote');});
+    $id('shrineAddQuote').addEventListener('click',()=>{addQuote('',true);checkQuotesEmpty();toast('Type your affirmation','quote');});
     $id('shrineCollage').addEventListener('click',()=>{
       S_.collage=!S_.collage;$id('shrinePhotoGrid').classList.toggle('collage',S_.collage);
       document.querySelectorAll('#shrinePhotoGrid .shrine-photo').forEach(f=>{
@@ -2491,7 +2476,7 @@ const Shrine=(function(){
       if(!t||(t.isContentEditable||(t.matches&&t.matches('input,textarea,select,[contenteditable="true"]'))))return;
       if(document.querySelector('#helpModal.open,#shrineLightbox.show,#tagPop:not(.hidden)'))return;
       if(e.key==='p'||e.key==='P'){e.preventDefault();$id('shrinePhotoInput').click();}
-      if(e.key==='q'||e.key==='Q'){e.preventDefault();addQuote('','',true);}
+      if(e.key==='q'||e.key==='Q'){e.preventDefault();addQuote('',true);}
     });
     $id('shrineExportPng').addEventListener('click',()=>{
       if(typeof html2canvas==='undefined'){const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';s.onload=()=>exportPng();document.head.appendChild(s);}else exportPng();
