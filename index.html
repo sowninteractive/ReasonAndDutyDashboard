@@ -291,6 +291,24 @@ body[data-theme=sown] input[type=text],body[data-theme=sown] input[type=search],
 #view-shrine .shrine-photo:hover .shrine-btnrow,
 #view-shrine .shrine-photo:focus-within .shrine-btnrow{opacity:1}
 @media (hover:none){#view-shrine .shrine-btnrow{opacity:1}}
+/* Resize handle: drag the corner (or focus it and use arrow keys) to make a photo bigger or smaller. */
+#view-shrine .shrine-resize{
+  position:absolute;right:3px;bottom:3px;width:22px;height:22px;
+  display:grid;place-items:center;padding:0;cursor:nwse-resize;
+  background:var(--card2);border:1px solid var(--line);border-radius:6px;
+  color:var(--text);opacity:0;transition:opacity .2s,border-color .3s;
+  z-index:5;touch-action:none;-webkit-user-select:none;user-select:none;
+}
+#view-shrine .shrine-photo:hover .shrine-resize,
+#view-shrine .shrine-resize:focus-visible{opacity:1}
+@media (hover:none){#view-shrine .shrine-resize{opacity:1}}
+#view-shrine .shrine-resize::before{
+  content:'';width:8px;height:8px;margin:2px 0 0 2px;
+  border-right:2px solid currentColor;border-bottom:2px solid currentColor;
+  border-radius:0 0 2px 0;
+}
+#view-shrine .shrine-resize:active{border-color:var(--acc)}
+#view-shrine .shrine-photo.resizing{transition:none;z-index:6}
 #view-shrine .shrine-photo.frame-classic{border-radius:10px;border:1px solid var(--acc)}
 #view-shrine .shrine-photo.frame-thick{border-radius:3px;border:4px solid var(--acc)}
 #view-shrine .shrine-photo.frame-round{border-radius:50%;border:3px solid var(--acc)}
@@ -454,6 +472,7 @@ body[data-theme=sown] input[type=text],body[data-theme=sown] input[type=search],
   body[data-view=shrine] footer,
   body[data-view=shrine] #shrineToolbar,
   body[data-view=shrine] .shrine-btnrow,
+  body[data-view=shrine] .shrine-resize,
   body[data-view=shrine] .shrine-offerbar,
   body[data-view=shrine] #toast{display:none!important}
   body[data-view=shrine] .shrine-surface{background:#fff!important;color:#1a1a1a!important;border:1px solid #333!important;box-shadow:none!important;padding:8mm!important}
@@ -464,7 +483,9 @@ body[data-theme=sown] input[type=text],body[data-theme=sown] input[type=search],
   body[data-view=shrine] .shrine-section-title{color:#7a5a1f!important}
   body[data-view=shrine] #shrinePhotoGrid{display:grid!important;grid-template-columns:repeat(3,1fr)!important;gap:5mm!important}
   body[data-view=shrine] #shrinePhotoGrid.is-empty{display:none!important}
-  body[data-view=shrine] .shrine-photo{background:#fff!important;border:1px solid #999!important;box-shadow:none!important;animation:none!important;page-break-inside:avoid}
+  body[data-view=shrine] .shrine-photo{background:#fff!important;border:1px solid #999!important;box-shadow:none!important;animation:none!important;page-break-inside:avoid;width:100%!important;justify-self:stretch!important}
+  /* Collage photos are absolutely placed on screen — let them flow on paper. */
+  body[data-view=shrine] #shrinePhotoGrid.collage .shrine-photo{position:static!important;left:auto!important;top:auto!important}
   body[data-view=shrine] .shrine-photo .shrine-caption{color:#333!important}
   body[data-view=shrine] .shrine-memory,
   body[data-view=shrine] .shrine-focus-item,
@@ -1126,19 +1147,35 @@ const Store={
   KEY:'focus_dashboard_v1',
   defaults:()=>({goals:[],archived:[],filter:'all',tags:[],itemTags:{},tagFilter:null,theme:'sown',themeV:2,media:[],reflections:[],events:[],calMon:false,focusLog:{},timerTask:null,timerDur:25,bibleNote:'',logicNote:'',favs:[],customQuotes:[],checks:{date:today(),done:[]}}),
   state:null,
+  _full:false,
   load(){let s={};try{s=JSON.parse(localStorage.getItem(this.KEY))||{};}catch(e){}this.state=Object.assign(this.defaults(),s);return this.state;},
-  save(){try{localStorage.setItem(this.KEY,JSON.stringify(this.state));}catch(e){UI.toast('Storage unavailable: changes will not persist.');}}
+  save(){
+    try{localStorage.setItem(this.KEY,JSON.stringify(this.state));this._full=false;}
+    catch(e){
+      /* Warn once instead of spamming, and say what to do about it. */
+      if(!this._full){this._full=true;try{UI.toast('Storage is full — new changes are not being saved. Back up your data, then remove a few shrine photos.','alert-circle');}catch(_){}}
+    }
+  }
 };
 const S=Store.load();
 
 /* ===== UI helpers ===== */
 const UI={
+  _actionUntil:0,_pending:null,
   toast(msg,icon='check-circle',action){
     const t=$('toast');
+    /* A live Undo button must not be yanked away by an unrelated message —
+       queue that message and show it once this toast has expired. */
+    if(!action&&this._actionUntil>Date.now()){this._pending=[msg,icon];return;}
+    if(action){this._actionUntil=Date.now()+7000;this._pending=null;}
     t.innerHTML=`<i data-lucide="${icon}" class="w-4 h-4 acc"></i><span>${esc(msg)}</span>${action?`<button class="btn" id="toastAct" style="padding:.2rem .65rem">${esc(action.label)}</button>`:''}`;
     icons();t.style.pointerEvents=action?'auto':'none';
-    if(action)$('toastAct').onclick=()=>{action.fn();t.classList.remove('show');};
-    t.classList.add('show');clearTimeout(this._t);this._t=setTimeout(()=>t.classList.remove('show'),action?7000:2300);
+    if(action)$('toastAct').onclick=()=>{action.fn();this._pending=null;t.classList.remove('show');};
+    t.classList.add('show');clearTimeout(this._t);
+    this._t=setTimeout(()=>{
+      t.classList.remove('show');
+      if(this._pending){const p=this._pending;this._pending=null;this.toast(p[0],p[1]);}
+    },action?7000:2300);
   },
   async copy(text){
     try{await navigator.clipboard.writeText(text);}
@@ -1188,8 +1225,12 @@ const Goals={
     return cell('Active goals',active)+cell('Steps done',steps.length?done+'/'+steps.length:'0')+cell('Focus today',focus+'m')+cell('Day streak',streak+'d');
   },
   touch(g){g.touched=today();},
-  snap(){return JSON.stringify([S.goals,S.archived]);},
-  restore(sn){const[a,b]=JSON.parse(sn);S.goals=a;S.archived=b;Store.save();this.render();},
+  /* ---- Undo helpers -------------------------------------------------
+     Each one puts back only the thing that action removed, instead of
+     restoring a whole snapshot of both arrays. A snapshot would also undo
+     any edit you made while the Undo toast was on screen (rename another
+     goal, add a step…) and silently discard it. ---- */
+  reinsert(list,obj,index){if(!list.some(x=>x&&x.id===obj.id))list.splice(Math.max(0,Math.min(index,list.length)),0,obj);},
   fstat:s=>(s.focusSec||s.sessions)?`🍅 ${s.sessions||0} · ${Math.round((s.focusSec||0)/60)}m`:'',
   stepHtml(g,s,i){return `<li class="step flex flex-wrap items-center gap-x-3 gap-y-1 py-2 ${s.done?'done':''}" data-s="${s.id}">
     <input type="checkbox" data-a="toggle" ${s.done?'checked':''} aria-label="Complete step">
@@ -1287,11 +1328,21 @@ const Goals={
   },
   clearDone(){
     const done=S.goals.filter(g=>this.done(g));if(!done.length)return UI.toast('No completed goals to clear','info');
-    const sn=this.snap();
+    const ids=new Set(done.map(g=>g.id));
+    const at=new Map(done.map(g=>[g.id,S.goals.indexOf(g)]));            /* where to put them back */
+    const pins=new Map();done.forEach(g=>g.steps.forEach(s=>pins.set(s,!!s.pinned)));
     done.forEach(g=>g.steps.forEach(s=>s.pinned=false));
-    S.archived.push(...done.map(g=>Object.assign({},g,{archivedOn:today()})));
+    const copies=done.map(g=>Object.assign({},g,{archivedOn:today()}));
+    S.archived.push(...copies);
     S.goals=S.goals.filter(g=>!this.done(g));Store.save();this.render();
-    UI.toast(`Archived ${done.length} completed goal${done.length>1?'s':''}`,'archive',{label:'Undo',fn:()=>this.restore(sn)});
+    UI.toast(`Archived ${done.length} completed goal${done.length>1?'s':''}`,'archive',{label:'Undo',fn:()=>{
+      S.archived=S.archived.filter(g=>!ids.has(g.id));
+      done.forEach(g=>{
+        g.steps.forEach(s=>{if(pins.has(s))s.pinned=pins.get(s);});      /* clearDone un-pinned them */
+        this.reinsert(S.goals,g,at.get(g.id));
+      });
+      Store.save();this.render();
+    }});
   },
   act(e){
     const el=e.target.closest('[data-a]');if(!el)return;const a=el.dataset.a;
@@ -1299,10 +1350,23 @@ const Goals={
     if(a==='more'){el.closest('.step').classList.toggle('more');return;}
     if(a==='restore'||a==='purge'){
       const id=el.closest('[data-g]').dataset.g,i=S.archived.findIndex(x=>x.id===id);if(i<0)return;
-      const sn=this.snap(),[g]=S.archived.splice(i,1);
-      if(a==='restore'){delete g.archivedOn;g.touched=today();S.goals.unshift(g);}
+      const [g]=S.archived.splice(i,1);
+      if(a==='restore'){
+        const archivedOn=g.archivedOn;
+        delete g.archivedOn;g.touched=today();S.goals.unshift(g);
+        S.filter='all';
+        if(S.tagFilter&&!(g.tags||[]).includes(S.tagFilter))S.tagFilter=null;   /* otherwise it lands in a view the user can't see */
+        if(this.query()&&!this.matches(g,this.query()))$('goalSearch').value='';
+        Store.save();this.render();
+        return UI.toast('Goal restored','rotate-ccw',{label:'Undo',fn:()=>{
+          const j=S.goals.findIndex(x=>x.id===id);if(j<0)return;
+          const back=S.goals.splice(j,1)[0];
+          if(archivedOn)back.archivedOn=archivedOn;
+          this.reinsert(S.archived,back,i);Store.save();this.render();
+        }});
+      }
       Store.save();this.render();
-      return a==='restore'?UI.toast('Goal restored','rotate-ccw'):UI.toast('Goal deleted','trash-2',{label:'Undo',fn:()=>this.restore(sn)});
+      return UI.toast('Goal deleted','trash-2',{label:'Undo',fn:()=>{this.reinsert(S.archived,g,i);Store.save();this.render();}});
     }
     const host=el.closest('[data-g]');const g=host&&S.goals.find(x=>x.id===host.dataset.g);if(!g)return;
     const sEl=el.closest('[data-s]');const s=sEl&&g.steps.find(x=>x.id===sEl.dataset.s);
@@ -1310,10 +1374,14 @@ const Goals={
     if(e.type==='change')return;
     if(a==='focus'){if(!s)return;S.timerTask=s.id;Store.save();Timer.renderTasks();return UI.toast('Timer attached to this sub-task','timer');}
     if(a==='startFocus'){if(!s)return;S.timerTask=s.id;Store.save();Timer.renderTasks();if(Timer.run)Timer.pause();Timer.start();return UI.toast('Focus timer started','timer');}
-    if(a==='delGoal'){const sn=this.snap();S.goals=S.goals.filter(x=>x!==g);Store.save();this.render();return UI.toast('Goal deleted','trash-2',{label:'Undo',fn:()=>this.restore(sn)});}
+    if(a==='delGoal'){const idx=S.goals.indexOf(g);S.goals=S.goals.filter(x=>x!==g);Store.save();this.render();return UI.toast('Goal deleted','trash-2',{label:'Undo',fn:()=>{this.reinsert(S.goals,g,idx);Store.save();this.render();}});}
     else if(a==='addStep'){const i=host.querySelector('.stepInput'),t=i.value.trim();if(!t)return;g.steps.push({id:uid(),text:t,done:false,pinned:false});this.touch(g);this._focusStep=g.id;}
     else if(!s)return;
-    else if(a==='delStep'){const sn=this.snap();g.steps=g.steps.filter(x=>x!==s);Store.save();this.render();return UI.toast('Step deleted','trash-2',{label:'Undo',fn:()=>this.restore(sn)});}
+    else if(a==='delStep'){const gid=g.id,idx=g.steps.indexOf(s),obj=s;g.steps=g.steps.filter(x=>x!==obj);Store.save();this.render();return UI.toast('Step deleted','trash-2',{label:'Undo',fn:()=>{
+      const gg=S.goals.find(x=>x.id===gid);
+      if(gg&&Array.isArray(gg.steps))this.reinsert(gg.steps,obj,idx);
+      Store.save();this.render();
+    }});}
     else if(a==='up'||a==='down'){const i=g.steps.indexOf(s),j=a==='up'?i-1:i+1;if(j<0||j>=g.steps.length)return;[g.steps[i],g.steps[j]]=[g.steps[j],g.steps[i]];this.touch(g);}
     else if(a==='pin'){if(!s.pinned&&this.pinned()>=3)return UI.toast('Daily Focus holds 3 steps. Unpin one first.','pin');s.pinned=!s.pinned;}
     Store.save();this.render();
@@ -1504,23 +1572,43 @@ const Tags={
     icons();
   },
   open(btn,tgt){
-    this.target=tgt;this.renderPop();const pop=$('tagPop');pop.classList.remove('hidden');
+    this.target=tgt;this._prev=btn;this.renderPop();const pop=$('tagPop');pop.classList.remove('hidden');
     const r=btn.getBoundingClientRect();
     pop.style.left=Math.max(8,Math.min(r.left+scrollX,innerWidth-pop.offsetWidth-8))+'px';pop.style.top=(r.bottom+scrollY+6)+'px';
+    const n=$('tgName');if(n)n.focus();
   },
-  close(){$('tagPop').classList.add('hidden');this.target=null;},
+  close(restoreFocus){
+    const pop=$('tagPop'),wasOpen=!pop.classList.contains('hidden');
+    pop.classList.add('hidden');this.target=null;
+    /* Only give focus back when the popup was closed on purpose (Escape).
+       An outside click must not steal focus from whatever you clicked. */
+    if(wasOpen&&restoreFocus&&this._prev&&this._prev.isConnected){try{this._prev.focus();}catch(e){}}
+    this._prev=null;
+  },
   sync(){Store.save();Goals.render();Hub.renderAll();if(!$('tagPop').classList.contains('hidden'))this.renderPop();},
   create(){
     const n=$('tgName').value.trim();if(!n)return UI.toast('Name the tag first','alert-circle');
     const t={id:uid(),name:n,color:this.color};S.tags.push(t);
-    if(this.target){const a=this.list(this.target);this.target.kind==='goal'?S.goals.find(g=>g.id===this.target.id).tags.push(t.id):(S.itemTags[this.target.id]=[...a,t.id]);}
+    const tgt=this.target;
+    if(tgt&&tgt.kind==='goal'){
+      const g=S.goals.find(x=>x.id===tgt.id);
+      if(g){const tags=Array.isArray(g.tags)?g.tags:[];if(!tags.includes(t.id))tags.push(t.id);g.tags=tags;}
+    }else if(tgt)S.itemTags[tgt.id]=[...this.list(tgt),t.id];
     this.sync();UI.toast('Tag created','tag');
+    const inp=$('tgName');if(inp)inp.focus();          /* renderPop rebuilt it — ready for the next one */
   },
   toggle(tid){
     const t=this.target;if(!t)return;
-    if(t.kind==='goal'){const g=S.goals.find(x=>x.id===t.id);g.tags=g.tags.includes(tid)?g.tags.filter(x=>x!==tid):[...g.tags,tid];}
+    if(t.kind==='goal'){
+      const g=S.goals.find(x=>x.id===t.id);
+      if(!g){this.close();return;}                       /* the goal vanished — stop editing nothing */
+      const tags=Array.isArray(g.tags)?g.tags:[];
+      g.tags=tags.includes(tid)?tags.filter(x=>x!==tid):[...tags,tid];
+    }
     else{const a=S.itemTags[t.id]||[];S.itemTags[t.id]=a.includes(tid)?a.filter(x=>x!==tid):[...a,tid];}
     this.sync();
+    /* renderPop() rebuilt the list — put focus back on the checkbox you used. */
+    const box=$('tagPop').querySelector(`[data-tt="${CSS.escape(tid)}"]`);if(box)box.focus();
   },
   remove(tid){
     if(!confirm('Delete this tag everywhere?'))return;
@@ -1543,7 +1631,7 @@ const Tags={
     });
     $('tagPop').addEventListener('change',e=>{if(e.target.dataset.tt)this.toggle(e.target.dataset.tt);});
     $('tagPop').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='tgName')this.create();});
-    document.addEventListener('keydown',e=>{if(e.key==='Escape')this.close();});
+    document.addEventListener('keydown',e=>{if(e.key==='Escape')this.close(true);});
   }
 };
 
@@ -1551,7 +1639,7 @@ const Tags={
 const Timer={
   dur:1500,rem:1500,run:false,end:0,last:0,iv:null,n:0,
   fmt:s=>`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`,
-  step(){for(const g of S.goals){const s=g.steps.find(x=>x.id===S.timerTask);if(s)return{g,s};}return null;},
+  step(){const all=S.goals.concat(S.archived||[]);for(const g of all){const s=(g.steps||[]).find(x=>x.id===S.timerTask);if(s)return{g,s};}return null;},
   drawTime(){$('tDisp').textContent=this.fmt(this.rem);$('tBar').style.width=(100-this.rem/this.dur*100)+'%';document.title=this.run?`${this.fmt(this.rem)} · Focus`:'Focus Dashboard';},
   drawBtn(){$('tToggle').innerHTML=`<i data-lucide="${this.run?'pause':'play'}" class="w-4 h-4"></i>${this.run?'Pause':'Start'}`;icons();},
   set(min){
@@ -1587,7 +1675,12 @@ const Timer={
       try{new Notification('Focus session complete',{body:t?t.s.text:'Time is up'});}catch(e){}
     }
   },
-  beep(){try{const c=new AudioContext(),o=c.createOscillator(),g=c.createGain();o.frequency.value=880;g.gain.value=.15;o.connect(g).connect(c.destination);o.start();o.stop(c.currentTime+.6);}catch(e){}},
+  beep(){try{
+    const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+    this.ac=this.ac||new AC();const c=this.ac;            /* one reused context — never leak one per beep */
+    if(c.state==='suspended')c.resume();
+    const o=c.createOscillator(),g=c.createGain();o.frequency.value=880;g.gain.value=.15;o.connect(g).connect(c.destination);o.start();o.stop(c.currentTime+.6);
+  }catch(e){}},
   renderTasks(){
     const opts=[];S.goals.forEach(g=>g.steps.filter(s=>!s.done).forEach(s=>opts.push([s.id,`${g.title} › ${s.text}`])));
     if(S.timerTask&&!opts.some(o=>o[0]===S.timerTask))S.timerTask=null;
@@ -1732,7 +1825,9 @@ Data.teachings=[
 ];
 const Eastern={
   tags:['Mindfulness','Detachment','Focus','Impermanence','Internal Control','Compassion','Humility','Perseverance'],
-  day(){const d=new Date();return Math.floor((d-new Date(d.getFullYear(),0,0))/864e5);},
+  /* Day-of-year: computed from date parts in UTC so a DST jump in the year
+     can't shift it (the local-time version drifted by one after spring forward). */
+  day(){const d=new Date();return Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(d.getFullYear(),0,0))/864e5);},
   dailySaying(){return Hub.items['w'+(this.day()%Data.sayings.length)];},
   match(i,q,tag){return(!tag||i.tags.includes(tag))&&(!q||(i.text+' '+i.label+' '+i.tags.join(' ')).toLowerCase().includes(q));},
   parableHtml(n,open){
@@ -1796,18 +1891,25 @@ const Theme={
 
 const App={
   migrate(){
+    /* Guard first: a hand-edited or half-written backup must not throw here. */
+    ['goals','archived'].forEach(k=>{S[k]=Array.isArray(S[k])?S[k].filter(g=>g&&typeof g==='object'&&!Array.isArray(g)):[];});
     S.goals.concat(S.archived).forEach(g=>{
       g.pri=g.pri||2;g.why=g.why||'';g.tags=Array.isArray(g.tags)?g.tags:[];
       g.steps=Array.isArray(g.steps)?g.steps:[];
+      g.steps=g.steps.filter(s=>s&&typeof s==='object');
       g.steps.forEach(s=>{s.id=s.id||uid();s.text=s.text||'';if(typeof s.done!=='boolean')s.done=false;if(typeof s.pinned!=='boolean')s.pinned=false;});
       g.created=g.created||today();g.touched=g.touched||g.created;
     });
     ['tags','archived','media','reflections','customQuotes','favs'].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[];});
+    ['tags','media','reflections','customQuotes','favs'].forEach(k=>{S[k]=S[k].filter(x=>x&&typeof x==='object');});
+    S.favs=S.favs.filter(x=>typeof x==='string');
     S.events=(Array.isArray(S.events)?S.events:[]).filter(e=>e&&typeof e==='object'&&/^\d{4}-\d{2}-\d{2}$/.test(e.date||'')).map(e=>({id:e.id||uid(),title:String(e.title||'Untitled').slice(0,120),date:e.date,time:/^\d{2}:\d{2}$/.test(e.time||'')?e.time:'',tag:e.tag||'',repeat:['daily','weekly','monthly','yearly'].includes(e.repeat)?e.repeat:'none',doneOn:(e.doneOn&&typeof e.doneOn==='object')?e.doneOn:{}}));
     S.calMon=!!S.calMon;
     if(S.focusOpen===undefined)S.focusOpen=innerWidth>=768;
     if(S.themeV!==2){S.theme='sown';S.themeV=2;}
-    S.itemTags=S.itemTags||{};S.focusLog=S.focusLog||{};
+    S.itemTags=(S.itemTags&&typeof S.itemTags==='object'&&!Array.isArray(S.itemTags))?S.itemTags:{};
+    Object.keys(S.itemTags).forEach(k=>{S.itemTags[k]=Array.isArray(S.itemTags[k])?S.itemTags[k].filter(x=>typeof x==='string'):[];});
+    S.focusLog=(S.focusLog&&typeof S.focusLog==='object'&&!Array.isArray(S.focusLog))?S.focusLog:{};
     S.timerDur=Math.max(1,Math.min(180,Math.round(+S.timerDur)||25));
     S.checks=(S.checks&&typeof S.checks==='object')?S.checks:{date:today(),done:[]};
     if(!Array.isArray(S.checks.done))S.checks.done=[];
@@ -1883,12 +1985,17 @@ const Shrine=(function(){
   let saveTimer=null,lbIndex=-1,filterPopup=null,ready=false,frozen=false;
   const esc_=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const toast=(m,i)=>{if(window.UI&&UI.toast)UI.toast(m,i||'check-circle');};
+  /* contenteditable has no maxlength — cap pasted walls of text before they
+     eat the 5 MB storage bucket, and put the caret back at the end. */
+  function caretEnd(el){try{const r=document.createRange();r.selectNodeContents(el);r.collapse(false);const s=window.getSelection();if(!s)return;s.removeAllRanges();s.addRange(r);}catch(e){}}
+  function capText(el,max){if(!el||!el.textContent)return false;if(el.textContent.length<=max)return false;el.textContent=el.textContent.slice(0,max);caretEnd(el);return true;}
+  const limited=(el,max)=>()=>{capText(el,max);scheduleSave();};
 
   function serialize(){
     return{title:$id('shrineTitle').textContent,subtitle:$id('shrineSubtitle').textContent,
       sectionTitles:{focus:$id('shrineTitleFocus').textContent,photos:$id('shrineTitlePhotos').textContent,memories:$id('shrineTitleMemories').textContent,quotes:$id('shrineTitleQuotes').textContent,wisdom:$id('shrineTitleWisdom').textContent},
       frame:S_.frame,collage:S_.collage,
-      photos:Array.from(document.querySelectorAll('#shrinePhotoGrid .shrine-photo')).map(f=>({src:f.querySelector('img').src,caption:f.querySelector('.shrine-caption').textContent||'',pos:f.querySelector('img').style.getPropertyValue('--img-pos')||'center',filter:f.dataset.filter||'none',x:f.dataset.x||'',y:f.dataset.y||''})),
+      photos:Array.from(document.querySelectorAll('#shrinePhotoGrid .shrine-photo')).map(f=>({src:f.querySelector('img').src,caption:f.querySelector('.shrine-caption').textContent||'',pos:f.querySelector('img').style.getPropertyValue('--img-pos')||'center',filter:f.dataset.filter||'none',x:f.dataset.x||'',y:f.dataset.y||'',w:f.dataset.w||''})),
       memories:Array.from(document.querySelectorAll('#shrineMemories .shrine-memory span')).map(x=>x.textContent),
       quotes:Array.from(document.querySelectorAll('#shrineQuotes .shrine-quote')).map(q=>({text:q.querySelector('.shrine-quote-text').textContent,author:q.querySelector('.shrine-quote-author').textContent})),
       offerings:Array.from(document.querySelectorAll('#shrineOfferings .shrine-offering')).map(o=>o.textContent)};
@@ -1912,7 +2019,7 @@ const Shrine=(function(){
   function scheduleSave(){clearTimeout(saveTimer);saveTimer=setTimeout(flush,500);}
 
   function emptyState(icon,title,hint,actionHtml){
-    return `<div class="shrine-empty"><div class="shrine-empty-icon">${icon}</div><div class="shrine-empty-title">${esc_(title)}</div><div class="shrine-empty-hint">${hint}</div>${actionHtml?`<div class="shrine-empty-action">${actionHtml}</div>`:''}</div>`;
+    return `<div class="shrine-empty"><div class="shrine-empty-icon">${icon}</div><div class="shrine-empty-title">${esc_(title)}</div><div class="shrine-empty-hint">${esc_(hint)}</div>${actionHtml?`<div class="shrine-empty-action">${actionHtml}</div>`:''}</div>`;
   }
 
   function load(){
@@ -1931,7 +2038,7 @@ const Shrine=(function(){
       S_.frame=d.frame||'classic';S_.collage=!!d.collage;
       $id('shrineFrame').value=S_.frame;
       if(S_.collage)$id('shrinePhotoGrid').classList.add('collage');
-      (d.photos||[]).forEach(p=>{addPhoto(p.src,p.caption,p.pos,p.filter);const last=document.querySelector('#shrinePhotoGrid .shrine-photo:last-child');if(last&&S_.collage){if(p.x)last.dataset.x=p.x;if(p.y)last.dataset.y=p.y;last.style.left=(p.x||0)+'px';last.style.top=(p.y||0)+'px';}});
+      (d.photos||[]).forEach(p=>{addPhoto(p.src,p.caption,p.pos,p.filter,p.w);const last=document.querySelector('#shrinePhotoGrid .shrine-photo:last-child');if(last&&S_.collage){if(p.x)last.dataset.x=p.x;if(p.y)last.dataset.y=p.y;last.style.left=(p.x||0)+'px';last.style.top=(p.y||0)+'px';if(p.w)applySize(last,p.w);}});
       if(!d.photos||!d.photos.length)showPhotoHint();
       (d.memories||[]).forEach(addMemory);
       if(!d.memories||!d.memories.length)checkMemoriesEmpty();
@@ -1949,8 +2056,10 @@ const Shrine=(function(){
 
   function showPhotoHint(){
     if(!document.querySelector('#shrinePhotoGrid .shrine-photo')){
-      $id('shrinePhotoGrid').classList.add('is-empty');
-      $id('shrinePhotoGrid').innerHTML=emptyState('🌄','Your vision wall is empty','Start with one image that reminds you why you’re doing this.','<button class="btn btn-acc" id="shrinePhotoEmptyBtn">＋ Add your first photo</button>');
+      const g=$id('shrinePhotoGrid');
+      g.classList.add('is-empty');
+      g.style.minHeight='';                        /* a sized collage must not keep its old height when emptied */
+      g.innerHTML=emptyState('🌄','Your vision wall is empty','Start with one image that reminds you why you’re doing this.','<button class="btn btn-acc" id="shrinePhotoEmptyBtn">＋ Add your first photo</button>');
       const b=$id('shrinePhotoEmptyBtn'); if(b) b.addEventListener('click',()=>$id('shrinePhotoInput').click());
     }
   }
@@ -1964,7 +2073,15 @@ const Shrine=(function(){
       const c=document.createElement('canvas');c.width=w;c.height=h;
       const ctx=c.getContext('2d');if(!ctx){cb(dataUrl);return;}
       ctx.drawImage(img,0,0,w,h);
-      try{cb(c.toDataURL('image/jpeg',.8));}catch(e){cb(dataUrl);}
+      /* JPEG flattens transparency to black — only use it when nothing is see-through. */
+      let out='image/jpeg';
+      if(/^data:image\/(png|webp|gif)/i.test(dataUrl)){
+        try{
+          const px=ctx.getImageData(0,0,w,h).data;
+          for(let i=3;i<px.length;i+=4){if(px[i]<255){out='image/png';break;}}
+        }catch(e){}
+      }
+      try{cb(c.toDataURL(out,out==='image/jpeg'?.8:undefined));}catch(e){cb(dataUrl);}
     };
     img.onerror=()=>cb(dataUrl);
     img.src=dataUrl;
@@ -1975,7 +2092,7 @@ const Shrine=(function(){
     r.onload=ev=>shrinkImage(ev.target.result,src=>addPhoto(src));
     r.readAsDataURL(file);
   }
-  function addPhoto(src,caption,pos,filter){
+  function addPhoto(src,caption,pos,filter,w){
     const grid=$id('shrinePhotoGrid');
     const stale=grid.querySelector('.shrine-empty');if(stale)stale.remove();
     grid.classList.remove('is-empty');
@@ -1993,7 +2110,7 @@ const Shrine=(function(){
 
     const cap=document.createElement('div');
     cap.className='shrine-caption';cap.contentEditable='true';cap.spellcheck=false;cap.setAttribute('role','textbox');cap.setAttribute('aria-label','Photo caption');
-    cap.textContent=caption||'';cap.addEventListener('input',scheduleSave);
+    cap.textContent=caption||'';cap.addEventListener('input',limited(cap,140));
 
     const br=document.createElement('div');br.className='shrine-btnrow';
     const fb=mkBtn('◐','Filter',()=>openFilters(frame,fb));
@@ -2002,9 +2119,18 @@ const Shrine=(function(){
     const xb=mkBtn('×','Remove',()=>{frame.remove();showPhotoHint();fitCollage();scheduleSave();});xb.classList.add('del');
 
     br.append(fb,cb,rb,xb);
-    frame.append(img,cap,br);
-    if(S_.collage)enableDrag(frame);
+
+    const rh=document.createElement('button');
+    rh.className='shrine-resize';rh.type='button';
+    rh.title='Drag to resize — double-click to reset';
+    rh.setAttribute('aria-label','Resize photo: drag, or focus and use the arrow keys');
+    rh.addEventListener('click',e=>e.stopPropagation());
+
+    frame.append(img,cap,br,rh);
     grid.appendChild(frame);
+    if(w)applySize(frame,w);
+    hookResize(rh,frame);
+    if(S_.collage)enableDrag(frame);
     fitCollage();
     scheduleSave();
   }
@@ -2015,25 +2141,120 @@ const Shrine=(function(){
     b.addEventListener('click',e=>{e.stopPropagation();onClick();});
     return b;
   }
+  /* ===== Resizing ===== */
+  const DEFAULT_PAD=14; /* .shrine-photo padding + border */
+  function gridMetrics(){
+    const g=$id('shrinePhotoGrid'),cs=getComputedStyle(g);
+    const tracks=(cs.gridTemplateColumns||'').split(/\s+/).filter(v=>v&&v!=='none');
+    const track=parseFloat(tracks[0])||190;
+    let gap=parseFloat(cs.columnGap);if(isNaN(gap))gap=14;
+    return{count:Math.max(1,tracks.length),track,gap};
+  }
+  /* Give a photo a custom width. In collage mode that is a plain pixel width;
+     in grid mode the width is kept and the photo reserves as many columns as
+     it needs, so it never overlaps its neighbours. Pass 0 to reset. */
+  function applySize(frame,w){
+    if(!frame)return 0;
+    const g=$id('shrinePhotoGrid');if(!g)return 0;
+    w=Math.round(Number(w)||0);
+    if(!w){
+      delete frame.dataset.w;
+      frame.style.width='';frame.style.gridColumn='';frame.style.justifySelf='';
+      return 0;
+    }
+    if(!g.clientWidth){frame.dataset.w=w;return w;} /* shrine not on screen yet */
+    const pad=(frame.offsetWidth&&frame.offsetWidth-frame.clientWidth)||DEFAULT_PAD;
+    w=Math.max(110,Math.min(Math.max(120,g.clientWidth-8),w));
+    frame.dataset.w=w;
+    if(S_.collage){
+      frame.style.gridColumn='';frame.style.justifySelf='';
+      frame.style.width=w+'px';
+      const gw=g.clientWidth,x=parseInt(frame.dataset.x,10)||0;
+      if(x+w+pad>gw){const nx=Math.max(0,gw-w-pad);frame.dataset.x=nx;frame.style.left=nx+'px';}
+    }else{
+      const m=gridMetrics();
+      const span=Math.max(1,Math.min(m.count,Math.ceil((w+pad+m.gap)/(m.track+m.gap))));
+      const reserved=span*m.track+(span-1)*m.gap;
+      frame.style.gridColumn='span '+span;
+      frame.style.justifySelf='start';
+      frame.style.width=Math.max(90,Math.min(w,reserved-pad))+'px';
+      frame.style.left='';frame.style.top=''; /* grid flow owns position here */
+    }
+    return w;
+  }
+  function applyAllSizes(){
+    const g=$id('shrinePhotoGrid');if(!g||!g.clientWidth)return;
+    document.querySelectorAll('#shrinePhotoGrid .shrine-photo').forEach(f=>{if(f.dataset.w)applySize(f,f.dataset.w);});
+  }
+  function hookResize(handle,frame){
+    handle.addEventListener('pointerdown',e=>{
+      if(e.button!==0)return;
+      e.stopPropagation();
+      const sx=e.clientX,sw=frame.offsetWidth;let moved=false;
+      frame.dataset.moved='1';frame.classList.add('resizing');
+      const mv=ev=>{
+        if(ev.pointerId!==e.pointerId)return;
+        moved=true;applySize(frame,sw+(ev.clientX-sx));
+        if(S_.collage)fitCollage();
+      };
+      const up=ev=>{
+        if(ev.pointerId!==e.pointerId)return;
+        document.removeEventListener('pointermove',mv);
+        document.removeEventListener('pointerup',up);
+        document.removeEventListener('pointercancel',up);
+        frame.classList.remove('resizing');
+        if(moved){fitCollage();scheduleSave();}
+        setTimeout(()=>{frame.dataset.moved='0';},140);
+      };
+      document.addEventListener('pointermove',mv);
+      document.addEventListener('pointerup',up);
+      document.addEventListener('pointercancel',up);
+    });
+    const reset=()=>{applySize(frame,0);fitCollage();scheduleSave();toast('Photo size reset','rotate-ccw');};
+    handle.addEventListener('dblclick',e=>{e.preventDefault();e.stopPropagation();reset();});
+    handle.addEventListener('keydown',e=>{
+      const step=e.shiftKey?48:16;let w=frame.offsetWidth;
+      if(e.key==='ArrowLeft'||e.key==='ArrowDown')w-=step;
+      else if(e.key==='ArrowRight'||e.key==='ArrowUp')w+=step;
+      else if(e.key==='Home'){e.preventDefault();e.stopPropagation();reset();return;}
+      else return;
+      e.preventDefault();e.stopPropagation();
+      applySize(frame,w);fitCollage();scheduleSave();
+    });
+  }
+
   /* Collage mode: keep the canvas tall enough for every photo, and never let a photo be lost off-screen. */
   function fitCollage(){
     const g=$id('shrinePhotoGrid');if(!g||!S_.collage)return;
+    const photos=g.querySelectorAll('.shrine-photo');
+    if(!photos.length){g.style.minHeight='';return;}        /* an empty wall must not keep its old height */
     let bottom=0;
-    g.querySelectorAll('.shrine-photo').forEach(f=>{bottom=Math.max(bottom,(parseInt(f.dataset.y,10)||0)+f.offsetHeight);});
+    photos.forEach(f=>{bottom=Math.max(bottom,(parseInt(f.dataset.y,10)||0)+f.offsetHeight);});
     g.style.minHeight=Math.max(520,bottom+24)+'px';
   }
   function enableDrag(frame){
     if(frame.dataset.hooked==='1')return;
     frame.dataset.hooked='1';
     if(!frame.dataset.x){
-      const frames=Array.from(document.querySelectorAll('#shrinePhotoGrid .shrine-photo'));
-      const i=frames.indexOf(frame);const n=i<0?frames.length:i;const cols=Math.max(1,Math.floor((($id('shrinePhotoGrid').clientWidth||760)-16)/190));
-      frame.dataset.x=(n%cols)*190+16;frame.dataset.y=Math.floor(n/cols)*260+16;
+      /* Lay the photo out after the ones already on the wall, using their real sizes. */
+      const g=$id('shrinePhotoGrid');
+      const list=Array.from(g.querySelectorAll('.shrine-photo'));
+      if(list[list.length-1]!==frame)list.push(frame);
+      const gw=g.clientWidth||760;
+      let x=16,y=16,rowH=0;
+      for(const f of list){
+        const w=(f.offsetWidth||170)+14;
+        if(x>16&&x+w>gw-8){x=16;y+=rowH+14;rowH=0;}
+        if(f===frame)break;
+        x+=w;rowH=Math.max(rowH,f.offsetHeight||200);
+      }
+      frame.dataset.x=x;frame.dataset.y=y;
     }
     frame.style.left=frame.dataset.x+'px';frame.style.top=frame.dataset.y+'px';
     frame.addEventListener('pointerdown',e=>{
       if(e.button!==0)return;
-      if(e.target.closest('.shrine-btnrow')||e.target.isContentEditable)return;
+      if(!S_.collage)return; /* grid mode lays photos out itself — never let one drift off-grid */
+      if(e.target.closest('.shrine-btnrow,.shrine-resize')||e.target.isContentEditable)return;
       const sx=e.clientX,sy=e.clientY,ox=parseInt(frame.dataset.x,10)||0,oy=parseInt(frame.dataset.y,10)||0;
       let dragging=false;
       const mv=ev=>{
@@ -2098,7 +2319,7 @@ const Shrine=(function(){
   function addMemory(text){
     const box=$id('shrineMemories');const stale=box.querySelector('.shrine-empty');if(stale)stale.remove();
     const card=document.createElement('div');card.className='shrine-memory';
-    const span=document.createElement('span');span.textContent=text||'An intention…';span.contentEditable='true';span.spellcheck=false;span.setAttribute('role','textbox');span.setAttribute('aria-label','Intention');span.addEventListener('input',scheduleSave);
+    const span=document.createElement('span');span.textContent=text||'An intention…';span.contentEditable='true';span.spellcheck=false;span.setAttribute('role','textbox');span.setAttribute('aria-label','Intention');span.addEventListener('input',limited(span,300));
     const x=document.createElement('button');x.textContent='×';x.title='Remove';x.setAttribute('aria-label','Remove intention');
     x.style.cssText='position:absolute;top:-8px;right:-8px;background:#c08497;color:#fff;border:0;border-radius:50%;width:18px;height:18px;font-size:11px;line-height:1;transition:.2s;cursor:pointer';
     x.addEventListener('click',()=>{card.remove();checkMemoriesEmpty();scheduleSave();});
@@ -2117,13 +2338,16 @@ const Shrine=(function(){
     const box=$id('shrineQuotes');const stale=box.querySelector('.shrine-empty');if(stale)stale.remove();
     const card=document.createElement('div');card.className='shrine-quote';
     const mark=document.createElement('div');mark.className='shrine-quotemark';mark.textContent='“';
-    const qt=document.createElement('div');qt.className='shrine-quote-text';qt.contentEditable='true';qt.spellcheck=false;qt.setAttribute('role','textbox');qt.setAttribute('aria-label','Affirmation text');qt.textContent=text||'';qt.addEventListener('input',scheduleSave);
-    const qa=document.createElement('div');qa.className='shrine-quote-author';qa.contentEditable='true';qa.spellcheck=false;qa.setAttribute('role','textbox');qa.setAttribute('aria-label','Affirmation author');qa.textContent=author||'';qa.addEventListener('input',scheduleSave);
+    const qt=document.createElement('div');qt.className='shrine-quote-text';qt.contentEditable='true';qt.spellcheck=false;qt.setAttribute('role','textbox');qt.setAttribute('aria-label','Affirmation text');qt.textContent=text||'';qt.addEventListener('input',limited(qt,400));
+    const qa=document.createElement('div');qa.className='shrine-quote-author';qa.contentEditable='true';qa.spellcheck=false;qa.setAttribute('role','textbox');qa.setAttribute('aria-label','Affirmation author');qa.textContent=author||'';qa.addEventListener('input',limited(qa,80));
     const x=document.createElement('button');x.textContent='×';x.title='Remove';x.setAttribute('aria-label','Remove affirmation');
     x.style.cssText='position:absolute;top:4px;right:4px;background:#c08497;color:#fff;border:0;border-radius:50%;width:18px;height:18px;font-size:11px;line-height:1;transition:.2s;cursor:pointer';
     x.addEventListener('click',()=>{card.remove();checkQuotesEmpty();scheduleSave();});
     card.append(mark,qt,qa,x);removable(x);box.appendChild(card);
-    if(focus)setTimeout(()=>{qt.focus();const r=document.createRange();r.selectNodeContents(qt);r.collapse(false);const s=window.getSelection();if(!s)return;s.removeAllRanges();s.addRange(r);},40);
+    if(focus)setTimeout(()=>{
+      if(!qt.isConnected)return;                 /* cleared or re-rendered while we waited */
+      qt.focus();const r=document.createRange();r.selectNodeContents(qt);r.collapse(false);const s=window.getSelection();if(!s)return;s.removeAllRanges();s.addRange(r);
+    },40);
     scheduleSave();
   }
   function checkQuotesEmpty(){
@@ -2158,9 +2382,10 @@ const Shrine=(function(){
   function getPinnedSteps(){if(!window.S||!S.goals)return[];const out=[];S.goals.forEach(g=>{(g.steps||[]).forEach(s=>{if(s.pinned)out.push({g,s});});});return out;}
   function getStats(){
     if(!window.S)return{active:0,todaySec:0,doneToday:0,streak:0};
-    const active=S.goals.filter(g=>!(g.steps.length>0&&g.steps.every(s=>s.done))).length;
+    const goals=Array.isArray(S.goals)?S.goals:[];
+    const active=goals.filter(g=>{const st=g&&g.steps;return Array.isArray(st)&&!(st.length>0&&st.every(s=>s&&s.done));}).length;
     const todaySec=(S.focusLog&&S.focusLog[today()])?S.focusLog[today()]:0;
-    let doneToday=0;S.goals.forEach(g=>{if(g.touched===today())doneToday+=g.steps.filter(s=>s.done).length;});
+    let doneToday=0;goals.forEach(g=>{if(g&&g.touched===today()&&Array.isArray(g.steps))doneToday+=g.steps.filter(s=>s&&s.done).length;});
     const daysWith=new Set();Object.keys(S.focusLog||{}).forEach(d=>{if(S.focusLog[d]>60)daysWith.add(d);});
     (S.reflections||[]).forEach(r=>daysWith.add(localDay(r.ts)));
     let streak=0;const d=new Date();if(!daysWith.has(localDay(d)))d.setDate(d.getDate()-1);
@@ -2224,7 +2449,7 @@ const Shrine=(function(){
     },400);
   }
 
-  function refreshDynamic(){renderStats();renderFocus();renderWisdom();rotateAff();fitCollage();}
+  function refreshDynamic(){applyAllSizes();renderStats();renderFocus();renderWisdom();rotateAff();fitCollage();}
 
   function init(){
     load();
@@ -2244,7 +2469,10 @@ const Shrine=(function(){
     $id('shrineAddQuote').addEventListener('click',()=>{addQuote('','',true);checkQuotesEmpty();toast('Type your affirmation','quote');});
     $id('shrineCollage').addEventListener('click',()=>{
       S_.collage=!S_.collage;$id('shrinePhotoGrid').classList.toggle('collage',S_.collage);
-      document.querySelectorAll('#shrinePhotoGrid .shrine-photo').forEach(f=>{if(S_.collage)enableDrag(f);else{f.style.left='';f.style.top='';}});
+      document.querySelectorAll('#shrinePhotoGrid .shrine-photo').forEach(f=>{
+        if(f.dataset.w)applySize(f,f.dataset.w); /* width means something different in each mode */
+        if(S_.collage)enableDrag(f);else{f.style.left='';f.style.top='';}
+      });
       fitCollage();if(!S_.collage)$id('shrinePhotoGrid').style.minHeight='';
       toast(S_.collage?'Collage mode — drag photos freely':'Grid mode','layout');scheduleSave();
     });
@@ -2256,10 +2484,14 @@ const Shrine=(function(){
     document.addEventListener('keydown',e=>{
       if(e.key==='Escape'){closeLb();closeFilters();}
       if($id('shrineLightbox').classList.contains('show')){if(e.key==='ArrowLeft')stepLb(-1);if(e.key==='ArrowRight')stepLb(1);}
-      if(e.target.closest&&e.target.closest('#view-shrine')&&!e.target.isContentEditable&&!(e.target.matches&&e.target.matches('input,textarea,select'))){
-        if(e.key==='p'||e.key==='P'){e.preventDefault();$id('shrinePhotoInput').click();}
-        if(e.key==='q'||e.key==='Q'){e.preventDefault();addQuote('','',true);}
-      }
+      /* p / q work anywhere in the shrine view — including when focus is just
+         on the page body — but never while typing or inside an open dialog. */
+      if(document.body.dataset.view!=='shrine'||e.repeat)return;
+      const t=e.target;
+      if(!t||(t.isContentEditable||(t.matches&&t.matches('input,textarea,select,[contenteditable="true"]'))))return;
+      if(document.querySelector('#helpModal.open,#shrineLightbox.show,#tagPop:not(.hidden)'))return;
+      if(e.key==='p'||e.key==='P'){e.preventDefault();$id('shrinePhotoInput').click();}
+      if(e.key==='q'||e.key==='Q'){e.preventDefault();addQuote('','',true);}
     });
     $id('shrineExportPng').addEventListener('click',()=>{
       if(typeof html2canvas==='undefined'){const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';s.onload=()=>exportPng();document.head.appendChild(s);}else exportPng();
@@ -2298,7 +2530,7 @@ const Shrine=(function(){
       let baked=[];try{baked=await bakePhotos();}catch(e){}
       html2canvas($id('shrineSurface'),{backgroundColor:null,scale:2,useCORS:true,allowTaint:true,onclone:doc=>{
         const st=doc.createElement('style');
-        st.textContent='#view-shrine .shrine-photo.filter-duotone::before,#view-shrine .shrine-photo.filter-duotone::after{display:none!important}';
+        st.textContent='#view-shrine .shrine-photo.filter-duotone::before,#view-shrine .shrine-photo.filter-duotone::after{display:none!important}#view-shrine .shrine-resize{display:none!important}';
         doc.head.appendChild(st);
         doc.querySelectorAll('#shrinePhotoGrid .shrine-photo').forEach((f,i)=>{const u=baked[i],im=f.querySelector('img');if(u&&im){im.src=u;im.style.setProperty('filter','none','important');}});
       }}).then(canvas=>{const a=document.createElement('a');a.href=canvas.toDataURL('image/png');a.download='my-shrine.png';a.click();toast('PNG exported','image');}).catch(()=>toast('Export failed','alert-circle'));
@@ -2309,8 +2541,9 @@ const Shrine=(function(){
       document.querySelectorAll('#shrinePhotoGrid .shrine-photo, #shrineMemories .shrine-memory, #shrineQuotes .shrine-quote, #shrineOfferings .shrine-offering').forEach(n=>n.remove());
       showPhotoHint();checkMemoriesEmpty();checkQuotesEmpty();scheduleSave();
     });
+    const TITLE_LEN={shrineTitle:80,shrineSubtitle:140,shrineTitleFocus:40,shrineTitlePhotos:40,shrineTitleMemories:40,shrineTitleQuotes:40,shrineTitleWisdom:40};
     ['shrineTitle','shrineSubtitle','shrineTitleFocus','shrineTitlePhotos','shrineTitleMemories','shrineTitleQuotes','shrineTitleWisdom'].forEach(id=>{
-      $id(id).addEventListener('input',scheduleSave);
+      $id(id).addEventListener('input',limited($id(id),TITLE_LEN[id]));
       $id(id).addEventListener('paste',e=>{e.preventDefault();const t=(e.clipboardData||window.clipboardData).getData('text/plain');document.execCommand('insertText',false,t);});
     });
     [['shrineTitle','Shrine title'],['shrineSubtitle','Shrine subtitle'],['shrineTitleFocus','Section title: focus'],['shrineTitlePhotos','Section title: photos'],['shrineTitleMemories','Section title: intentions'],['shrineTitleQuotes','Section title: affirmations'],['shrineTitleWisdom','Section title: favorites']].forEach(([id,l])=>{const e=$id(id);e.setAttribute('role','textbox');e.setAttribute('aria-label',l);});
@@ -2320,6 +2553,12 @@ const Shrine=(function(){
     window.addEventListener('pagehide',flush);
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flush();});
     setInterval(rotateAff,7000);
+    /* Track widths change with the window, so re-apply custom sizes when it does. */
+    let resizeTimer=null;
+    window.addEventListener('resize',()=>{
+      clearTimeout(resizeTimer);
+      resizeTimer=setTimeout(()=>{applyAllSizes();fitCollage();},150);
+    });
     refreshDynamic();updateStorage();
   }
 
@@ -2359,21 +2598,34 @@ const Cal={
   },
   render(){
     if(!this.ready)return;
-    const off=(new Date(this.y,this.m,1).getDay()-(S.calMon?1:0)+7)%7,tod=today();
-    const focus=S.focusLog||{},refl=new Set((S.reflections||[]).map(r=>localDay(r.ts)));
+    const off=(new Date(this.y,this.m,1).getDay()-(S.calMon?1:0)+7)%7;
+    this._focus=S.focusLog||{};this._refl=new Set((S.reflections||[]).map(r=>localDay(r.ts)));
     $('calTitle').textContent=new Date(this.y,this.m,1).toLocaleDateString(undefined,{month:'long',year:'numeric'});
     $('calWeek').textContent='Week starts: '+(S.calMon?'Mon':'Sun');
     $('calDow').innerHTML=[...Array(7)].map((_,i)=>`<div class="cal-dow">${new Date(2024,0,(S.calMon?1:7)+i).toLocaleDateString(undefined,{weekday:'short'})}</div>`).join('');
     let cells='';
-    for(let i=0;i<42;i++){
-      const dt=new Date(this.y,this.m,1-off+i),d=localDay(dt),list=this.on(d);
-      const chips=list.slice(0,3).map(e=>`<span class="cal-ev ${this.isDone(e,d)?'done':''}" style="border-left-color:${this.color(e.tag)}">${esc(e.title)}</span>`).join('')+(list.length>3?`<span class="cal-more">+${list.length-3} more</span>`:'');
-      const dots=(focus[d]>=60?'<span class="cal-dot" style="background:var(--acc)"></span>':'')+(refl.has(d)?'<span class="cal-dot" style="background:var(--acc2)"></span>':'');
-      const label=dt.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'})+', '+(list.length?list.length+(list.length>1?' events':' event'):'no events');
-      cells+=`<button class="cal-day${dt.getMonth()!==this.m?' out':''}${d===tod?' today':''}${d===this.sel?' sel':''}" data-d="${d}" aria-label="${esc(label)}" aria-pressed="${d===this.sel}"${d===tod?' aria-current="date"':''} tabindex="${d===this.sel?0:-1}"><span class="cal-num">${dt.getDate()}</span>${chips}${list.length?`<span class="cal-count">${list.length} ●</span>`:''}<span class="cal-dots">${dots}</span></button>`;
-    }
+    for(let i=0;i<42;i++)cells+=this.dayBtn(new Date(this.y,this.m,1-off+i));
     $('calGrid').innerHTML=cells;
     this.renderDay();this.renderUpcoming();
+  },
+  /* One calendar cell, as a string. Split out so a single day can be
+     repainted after a rename without rebuilding the whole grid. */
+  dayBtn(dt){
+    const d=localDay(dt),tod=today(),list=this.on(d),focus=this._focus||{},refl=this._refl||new Set();
+    const chips=list.slice(0,3).map(e=>`<span class="cal-ev ${this.isDone(e,d)?'done':''}" style="border-left-color:${this.color(e.tag)}">${esc(e.title)}</span>`).join('')+(list.length>3?`<span class="cal-more">+${list.length-3} more</span>`:'');
+    const dots=(focus[d]>=60?'<span class="cal-dot" style="background:var(--acc)"></span>':'')+(refl.has(d)?'<span class="cal-dot" style="background:var(--acc2)"></span>':'');
+    const label=dt.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'})+', '+(list.length?list.length+(list.length>1?' events':' event'):'no events');
+    return `<button class="cal-day${dt.getMonth()!==this.m?' out':''}${d===tod?' today':''}${d===this.sel?' sel':''}" data-d="${d}" aria-label="${esc(label)}" aria-pressed="${d===this.sel}"${d===tod?' aria-current="date"':''} tabindex="${d===this.sel?0:-1}"><span class="cal-num">${dt.getDate()}</span>${chips}${list.length?`<span class="cal-count">${list.length} ●</span>`:''}<span class="cal-dots">${dots}</span></button>`;
+  },
+  /* Refresh only the cell(s) that show `ev` — keeps whatever has focus alive. */
+  repaintEvent(ev){
+    const grid=$('calGrid');if(!grid)return;
+    this._focus=S.focusLog||{};this._refl=new Set((S.reflections||[]).map(r=>localDay(r.ts)));
+    grid.querySelectorAll('[data-d]').forEach(b=>{
+      if(!this.occurs(ev,b.dataset.d))return;
+      const p=this.parse(b.dataset.d);
+      b.outerHTML=this.dayBtn(new Date(p.y,p.m-1,p.d));
+    });
   },
   renderDay(){
     const d=this.sel,p=this.parse(d),list=this.on(d);
@@ -2397,7 +2649,7 @@ const Cal={
   add(){
     const t=$('calTitleIn').value.trim();if(!t)return UI.toast('Give the event a title first','alert-circle');
     S.events.push({id:uid(),title:t.slice(0,120),date:this.sel,time:$('calTimeIn').value||'',tag:$('calTagIn').value||'',repeat:$('calRepIn').value||'none',doneOn:{}});
-    $('calTitleIn').value='';$('calTimeIn').value='';Store.save();this.render();UI.toast('Event added','calendar-plus');
+    $('calTitleIn').value='';$('calTimeIn').value='';$('calRepIn').value='none';   /* a repeat was a one-off choice — clear it with the rest */Store.save();this.render();UI.toast('Event added','calendar-plus');
   },
   init(){
     const t=today(),p=this.parse(t);this.y=p.y;this.m=p.m-1;this.sel=t;this.ready=true;
@@ -2416,13 +2668,19 @@ const Cal={
     const find=el=>{const row=el.closest('[data-id]');return row?S.events.find(x=>x.id===row.dataset.id):null;};
     $('calDay').addEventListener('change',e=>{
       if(!e.target.matches('[data-c]'))return;const ev=find(e.target);if(!ev)return;
+      const rows=Array.from($('calDay').querySelectorAll('.cal-item')),idx=rows.indexOf(e.target.closest('.cal-item'));
       ev.doneOn=ev.doneOn||{};if(e.target.checked)ev.doneOn[this.sel]=1;else delete ev.doneOn[this.sel];
       Store.save();this.render();
+      /* render() rebuilt this list — put focus back on the same checkbox. */
+      const boxes=$('calDay').querySelectorAll('input[data-c]');if(idx>=0&&boxes[idx])boxes[idx].focus();
     });
     $('calDay').addEventListener('click',e=>{
       const b=e.target.closest('[data-del]');if(!b)return;const ev=find(b);if(!ev)return;
-      const snap=JSON.stringify(S.events);S.events=S.events.filter(x=>x!==ev);Store.save();this.render();
-      UI.toast('Event deleted','trash-2',{label:'Undo',fn:()=>{S.events=JSON.parse(snap);Store.save();this.render();}});
+      const idx=S.events.indexOf(ev);S.events=S.events.filter(x=>x!==ev);Store.save();this.render();
+      UI.toast('Event deleted','trash-2',{label:'Undo',fn:()=>{
+        if(S.events.some(x=>x.id===ev.id))return;
+        S.events.splice(Math.max(0,Math.min(idx,S.events.length)),0,ev);Store.save();this.render();
+      }});
     });
     $('calDay').addEventListener('keydown',e=>{
       if(!e.target.classList.contains('cal-title'))return;
@@ -2433,11 +2691,30 @@ const Cal={
       if(!e.target.classList.contains('cal-title'))return;const ev=find(e.target);if(!ev)return;
       const v=e.target.textContent.trim().slice(0,120);
       if(!v){e.target.textContent=ev.title;return;}
-      if(v!==ev.title){ev.title=v;Store.save();this.renderUpcoming();}
+      if(v!==ev.title){ev.title=v;Store.save();this.renderUpcoming();this.repaintEvent(ev);}
     });
     this.render();
   }
 };
+
+/* ===== Globals ===== */
+/* Top-level `const`/`let` bindings live in the script's lexical scope, NOT on
+   window — so every `window.S` / `window.Hub` / `window.Shrine` guard below was
+   always undefined. That made the Shrine read an empty favorites list (and
+   skip its refresh on view change, and zero out stats). Publish them here,
+   right before boot, once every declaration above has been initialized. */
+(function exposeGlobals(){
+  const getters={
+    Data:()=>Data,Store:()=>Store,S:()=>S,UI:()=>UI,Goals:()=>Goals,Tags:()=>Tags,
+    Hub:()=>Hub,Bible:()=>Bible,Logic:()=>Logic,Eastern:()=>Eastern,Media:()=>Media,
+    Review:()=>Review,Timer:()=>Timer,Breath:()=>Breath,Cal:()=>Cal,Shrine:()=>Shrine,
+    Chrome:()=>Chrome,Theme:()=>Theme,App:()=>App
+  };
+  Object.keys(getters).forEach(n=>{
+    if(n in window)return;
+    try{Object.defineProperty(window,n,{configurable:true,enumerable:false,get:getters[n]});}catch(e){}
+  });
+})();
 
 /* ===== Boot ===== */
 document.addEventListener('DOMContentLoaded',()=>{
