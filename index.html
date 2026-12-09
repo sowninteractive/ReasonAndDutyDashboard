@@ -3,6 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Goals, daily focus, wisdom, reflection and a vision shrine. Your data stays on your device.">
+<meta name="theme-color" id="themeColor" content="#201825">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Focus">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>Focus Dashboard</title>
 <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
 <script src="https://unpkg.com/lucide@0.383.0/dist/umd/lucide.min.js"></script>
@@ -148,6 +157,42 @@ body[data-theme=sown] input[type=text],body[data-theme=sown] input[type=search],
 }
 #view-shrine .shrine-surface::before{top:12px;left:12px;border-right:none;border-bottom:none;border-radius:12px 0 0 0}
 #view-shrine .shrine-surface::after{bottom:12px;right:12px;border-left:none;border-top:none;border-radius:0 0 12px 0}
+/* Moods: re-colour the whole shrine independently of the app theme */
+#view-shrine .shrine-surface[data-mood=dawn]{--bg:#2a1722;--card:#3a2030;--card2:#4a2a3a;--line:#8a5a6d;--text:#fbeee6;--mute:#d7b5b0;--acc:#ffb38a;--acc2:#f7c6d0;--accd:rgba(255,179,138,.16);--onacc:#2a1722}
+#view-shrine .shrine-surface[data-mood=forest]{--bg:#0e1a14;--card:#15271e;--card2:#1d3629;--line:#3f6b52;--text:#e8f1ea;--mute:#a3bfae;--acc:#8fe3a8;--acc2:#e8d58a;--accd:rgba(143,227,168,.14);--onacc:#0e1a14}
+#view-shrine .shrine-surface[data-mood=midnight]{--bg:#0b1020;--card:#121a33;--card2:#1a2547;--line:#3b4a86;--text:#e8ecff;--mute:#a9b4e0;--acc:#a5b4fc;--acc2:#f0abfc;--accd:rgba(165,180,252,.15);--onacc:#0b1020}
+#view-shrine .shrine-surface[data-mood=ocean]{--bg:#071a22;--card:#0e2a36;--card2:#143a49;--line:#2f6b80;--text:#e4f4f8;--mute:#9cc3cf;--acc:#67e8f9;--acc2:#a7f3d0;--accd:rgba(103,232,249,.14);--onacc:#071a22}
+#view-shrine .shrine-surface[data-mood=parchment]{--bg:#efe3cd;--card:#f6ecd8;--card2:#fbf3e3;--line:#c9b48a;--text:#3b2f1e;--mute:#7b6a4d;--acc:#8a5a12;--acc2:#4d7c5b;--accd:rgba(138,90,18,.12);--onacc:#ffffff}
+/* Section visibility */
+#view-shrine .shrine-surface.hide-banner #shrineAffirm,
+#view-shrine .shrine-surface.hide-stats #shrineStats,
+#view-shrine .shrine-surface.hide-focus #shrineTitleFocus,#view-shrine .shrine-surface.hide-focus #shrineFocus,
+#view-shrine .shrine-surface.hide-photos #shrineTitlePhotos,#view-shrine .shrine-surface.hide-photos #shrinePhotoGrid,
+#view-shrine .shrine-surface.hide-memories #shrineTitleMemories,#view-shrine .shrine-surface.hide-memories #shrineMemories,
+#view-shrine .shrine-surface.hide-quotes #shrineTitleQuotes,#view-shrine .shrine-surface.hide-quotes #shrineQuotes,
+#view-shrine .shrine-surface.hide-wisdom #shrineTitleWisdom,#view-shrine .shrine-surface.hide-wisdom #shrineWisdom,
+#view-shrine .shrine-surface.hide-offerings #shrineOfferings,#view-shrine .shrine-surface.hide-offerings .shrine-offerbar{display:none!important}
+/* Sections menu */
+.shrine-menu{position:relative}
+.shrine-menu summary{list-style:none;cursor:pointer}
+.shrine-menu summary::-webkit-details-marker{display:none}
+.shrine-menu-pop{position:absolute;z-index:30;top:calc(100% + .35rem);left:0;width:14.5rem;box-shadow:0 12px 30px rgba(0,0,0,.5);display:grid;gap:.5rem}
+.shrine-menu-pop label{display:flex;align-items:center;gap:.5rem;font-size:.85rem;cursor:pointer}
+/* Achieved intentions */
+#view-shrine .shrine-memory .shrine-check{position:absolute;top:-8px;left:-8px;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--acc2);background:var(--card);color:var(--acc2);font-size:11px;line-height:1;cursor:pointer;padding:0;transition:background .2s,color .2s}
+#view-shrine .shrine-memory.achieved{border-color:var(--acc)}
+#view-shrine .shrine-memory.achieved .shrine-check{background:var(--acc2);color:var(--onacc)}
+#view-shrine .shrine-memory.achieved span{opacity:.6;text-decoration:line-through;text-decoration-color:var(--acc2)}
+/* Click the banner for the next affirmation */
+#view-shrine .shrine-affirm{cursor:pointer}
+#view-shrine .shrine-affirm:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+/* Present mode: just the shrine, full screen */
+#shrineExit{display:none}
+body.shrine-presenting #shrineExit{display:inline-flex;position:fixed;top:12px;right:12px;z-index:70}
+body.shrine-presenting .side,body.shrine-presenting header,body.shrine-presenting footer,body.shrine-presenting #shrineToolbar,body.shrine-presenting #view-shrine>h1{display:none!important}
+body.shrine-presenting main{padding:0!important}
+body.shrine-presenting #view-shrine .shrine-surface{min-height:100vh;border-radius:0;border:0}
+body.shrine-presenting #view-shrine .shrine-btnrow,body.shrine-presenting #view-shrine .shrine-resize,body.shrine-presenting #view-shrine [aria-label^="Remove"]{display:none!important}
 #view-shrine .shrine-pattern{
   position:absolute;inset:0;opacity:.035;pointer-events:none;
   background:radial-gradient(circle, var(--acc) 1px, transparent 1.5px);
@@ -686,7 +731,9 @@ body[data-view=calendar]{--acc:#38bdf8;--acc2:#a5b4fc;--accd:rgba(56,189,248,.14
               <div class="grid gap-2">
                 <button class="btn" id="exportBtn" style="justify-content:center">Backup / Export Data</button>
                 <button class="btn" id="importBtn" style="justify-content:center">Import Data</button>
+                <button class="btn" id="installBtn" style="justify-content:center;display:none">Install app</button>
               </div>
+              <p class="mute text-xs mt-2" id="installHint"></p>
               <p class="mute text-xs mt-3">Everything is saved in this browser only. A backup includes your goals, notes, and shrine.</p>
               <input type="file" id="importFile" accept="application/json" class="hidden">
             </div>
@@ -922,17 +969,36 @@ body[data-view=calendar]{--acc:#38bdf8;--acc2:#a5b4fc;--accd:rgba(56,189,248,.14
             <option value="polaroid">Frame: Polaroid</option>
             <option value="no-border">Frame: Floating</option>
           </select>
+          <select id="shrineMood" style="width:auto" aria-label="Mood">
+            <option value="theme">Mood: Match theme</option><option value="dawn">Mood: Dawn</option><option value="forest">Mood: Forest</option>
+            <option value="midnight">Mood: Midnight</option><option value="ocean">Mood: Ocean</option><option value="parchment">Mood: Parchment</option>
+          </select>
+          <details class="shrine-menu" id="shrineMenu">
+            <summary class="btn">☰ Sections</summary>
+            <div class="shrine-menu-pop card">
+              <label><input type="checkbox" data-sec="banner" checked> Affirmation banner</label>
+              <label><input type="checkbox" data-sec="stats" checked> Stats</label>
+              <label><input type="checkbox" data-sec="focus" checked> Today’s Focus</label>
+              <label><input type="checkbox" data-sec="photos" checked> Visions</label>
+              <label><input type="checkbox" data-sec="memories" checked> Intentions</label>
+              <label><input type="checkbox" data-sec="quotes" checked> Affirmations</label>
+              <label><input type="checkbox" data-sec="wisdom" checked> From Your Favorites</label>
+              <label><input type="checkbox" data-sec="offerings" checked> Offerings</label>
+            </div>
+          </details>
+          <button class="btn" id="shrinePresent" title="Full-screen view of just your shrine">⛶ Present</button>
           <button class="btn" id="shrineExportPng">🖼 PNG</button>
           <button class="btn" id="shrineExportPdf">📄 PDF</button>
           <button class="btn" id="shrineClear">✕ Clear</button>
           <input type="file" id="shrinePhotoInput" accept="image/*" multiple hidden>
           <span id="shrineStorage" class="mute text-xs" style="margin-left:auto"></span>
         </div>
+        <button class="btn btn-acc" id="shrineExit">✕ Exit presentation</button>
         <div class="shrine-surface" id="shrineSurface">
           <div class="shrine-pattern"></div>
           <h2 class="shrine-title" id="shrineTitle" contenteditable="true" spellcheck="false">What I’m Becoming</h2>
           <div class="shrine-subtitle" id="shrineSubtitle" contenteditable="true" spellcheck="false">a living collection of dreams &amp; intentions</div>
-          <div class="shrine-affirm" id="shrineAffirm">
+          <div class="shrine-affirm" id="shrineAffirm" role="button" tabindex="0" title="Click for the next one" aria-label="Show the next affirmation">
             <span class="sa-text">✦ add a favorite verse or quote to start ✦</span>
           </div>
           <div class="shrine-stats" id="shrineStats"></div>
@@ -978,7 +1044,7 @@ body[data-view=calendar]{--acc:#38bdf8;--acc2:#a5b4fc;--accd:rgba(56,189,248,.14
       <li>☀️ <b>Daily Focus (top of the page).</b> Choose up to 3 things to finish today. Press ▶ Start to run the focus timer on one.</li>
       <li>✝️ 🗽 ☸️ <b>Wisdom tabs.</b> Read, search and filter. Press ♥ Favorite on anything you like and it appears on the Goal Engine screen and in the Shrine.</li>
       <li>📅 <b>Calendar.</b> Add events and repeating reminders to any day. Days with logged focus time or a reflection show small dots.</li>
-      <li>🌿 <b>Shrine.</b> A living vision board that pulls your pinned focus and favorites automatically.</li>
+      <li>🌿 <b>Shrine.</b> A living vision board that pulls your pinned focus and favorites automatically. Pick a mood, hide sections you don’t want, tick off intentions you’ve achieved, and use Present for a full-screen view.</li>
       <li>📓 <b>Reflection.</b> Write a short end-of-day review: wins, obstacles, lessons.</li>
       <li>🎧 <b>Media &amp; Focus.</b> Save YouTube links or play built-in focus noise.</li>
       <li>⚙ <b>Settings.</b> Change the theme, and back up or restore your data.</li>
@@ -1868,7 +1934,7 @@ const Breath={
 /* ===== Theme ===== */
 const Theme={
   names:{sown:'Sown Plum (default)',slate:'Slate / Dark',obsidian:'Obsidian',amber:'Warm Gold / Amber',forest:'Deep Forest',navy:'Navy Blue'},
-  apply(t){if(!this.names[t])t='sown';document.body.dataset.theme=t;S.theme=t;$('themeSel').value=t;},
+  apply(t){if(!this.names[t])t='sown';document.body.dataset.theme=t;S.theme=t;$('themeSel').value=t;if(window.PWA)PWA.syncColor();},
   init(){
     $('themeSel').innerHTML=Object.entries(this.names).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
     this.apply(S.theme);
@@ -1967,7 +2033,7 @@ const Chrome={
 const Shrine=(function(){
   const $id=id=>document.getElementById(id);
   const KEY='focus_shrine_v1';
-  const DEFAULT={title:'What I’m Becoming',subtitle:'a living collection of dreams & intentions',sectionTitles:{focus:'Today’s Focus',photos:'Visions',memories:'Intentions',quotes:'Affirmations',wisdom:'From Your Favorites'},frame:'classic',collage:false,photos:[],memories:[],quotes:[],offerings:[]};
+  const DEFAULT={title:'What I’m Becoming',subtitle:'a living collection of dreams & intentions',sectionTitles:{focus:'Today’s Focus',photos:'Visions',memories:'Intentions',quotes:'Affirmations',wisdom:'From Your Favorites'},frame:'classic',collage:false,mood:'theme',hidden:[],photos:[],memories:[],quotes:[],offerings:[]};
   let S_=Object.assign({},DEFAULT);
   let saveTimer=null,lbIndex=-1,filterPopup=null,ready=false,frozen=false;
   const esc_=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1981,9 +2047,10 @@ const Shrine=(function(){
   function serialize(){
     return{title:$id('shrineTitle').textContent,subtitle:$id('shrineSubtitle').textContent,
       sectionTitles:{focus:$id('shrineTitleFocus').textContent,photos:$id('shrineTitlePhotos').textContent,memories:$id('shrineTitleMemories').textContent,quotes:$id('shrineTitleQuotes').textContent,wisdom:$id('shrineTitleWisdom').textContent},
-      frame:S_.frame,collage:S_.collage,
+      frame:S_.frame,collage:S_.collage,mood:S_.mood,hidden:S_.hidden,
       photos:Array.from(document.querySelectorAll('#shrinePhotoGrid .shrine-photo')).map(f=>({src:f.querySelector('img').src,caption:f.querySelector('.shrine-caption').textContent||'',pos:f.querySelector('img').style.getPropertyValue('--img-pos')||'center',filter:f.dataset.filter||'none',x:f.dataset.x||'',y:f.dataset.y||'',w:f.dataset.w||''})),
       memories:Array.from(document.querySelectorAll('#shrineMemories .shrine-memory span')).map(x=>x.textContent),
+      achieved:Array.from(document.querySelectorAll('#shrineMemories .shrine-memory')).map((m,i)=>m.classList.contains('achieved')?i:-1).filter(i=>i>=0),
       quotes:Array.from(document.querySelectorAll('#shrineQuotes .shrine-quote')).map(q=>({text:q.querySelector('.shrine-quote-text').textContent})),
       offerings:Array.from(document.querySelectorAll('#shrineOfferings .shrine-offering')).map(o=>o.textContent)};
   }
@@ -2023,11 +2090,12 @@ const Shrine=(function(){
       $id('shrineTitleQuotes').textContent=st.quotes||DEFAULT.sectionTitles.quotes;
       $id('shrineTitleWisdom').textContent=st.wisdom||DEFAULT.sectionTitles.wisdom;
       S_.frame=d.frame||'classic';S_.collage=!!d.collage;
+      setMood(d.mood||'theme');setHidden(Array.isArray(d.hidden)?d.hidden:[]);
       $id('shrineFrame').value=S_.frame;
       if(S_.collage)$id('shrinePhotoGrid').classList.add('collage');
       (d.photos||[]).forEach(p=>{addPhoto(p.src,p.caption,p.pos,p.filter,p.w);const last=document.querySelector('#shrinePhotoGrid .shrine-photo:last-child');if(last&&S_.collage){if(p.x)last.dataset.x=p.x;if(p.y)last.dataset.y=p.y;last.style.left=(p.x||0)+'px';last.style.top=(p.y||0)+'px';if(p.w)applySize(last,p.w);}});
       if(!d.photos||!d.photos.length)showPhotoHint();
-      (d.memories||[]).forEach(addMemory);
+      (d.memories||[]).forEach((t,i)=>addMemory(t,(d.achieved||[]).includes(i)));
       if(!d.memories||!d.memories.length)checkMemoriesEmpty();
       (d.quotes||[]).forEach(q=>addQuote(q.text));
       if(!d.quotes||!d.quotes.length)checkQuotesEmpty();
@@ -2303,14 +2371,35 @@ const Shrine=(function(){
     x.style.opacity=fine?'0':'1';
     if(fine){x.parentElement.addEventListener('mouseenter',()=>x.style.opacity='1');x.parentElement.addEventListener('mouseleave',()=>x.style.opacity='0');}
   }
-  function addMemory(text){
+  const SECS=['banner','stats','focus','photos','memories','quotes','wisdom','offerings'];
+  function setMood(m){
+    S_.mood=['dawn','forest','midnight','ocean','parchment'].includes(m)?m:'theme';
+    const sf=$id('shrineSurface');if(S_.mood==='theme')sf.removeAttribute('data-mood');else sf.dataset.mood=S_.mood;
+    $id('shrineMood').value=S_.mood;
+  }
+  function setHidden(list){
+    S_.hidden=SECS.filter(k=>list.includes(k));
+    const sf=$id('shrineSurface');SECS.forEach(k=>sf.classList.toggle('hide-'+k,S_.hidden.includes(k)));
+    document.querySelectorAll('#shrineMenu [data-sec]').forEach(c=>{c.checked=!S_.hidden.includes(c.dataset.sec);});
+  }
+  function present(on){
+    document.body.classList.toggle('shrine-presenting',on);
+    if(on){window.scrollTo(0,0);try{const r=document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();if(r&&r.catch)r.catch(()=>{});}catch(e){}}
+    else{try{if(document.fullscreenElement)document.exitFullscreen();}catch(e){}}
+    setTimeout(()=>{applyAllSizes();fitCollage();},200);
+  }
+  function addMemory(text,achieved){
     const box=$id('shrineMemories');const stale=box.querySelector('.shrine-empty');if(stale)stale.remove();
     const card=document.createElement('div');card.className='shrine-memory';
     const span=document.createElement('span');span.textContent=text||'An intention…';span.contentEditable='true';span.spellcheck=false;span.setAttribute('role','textbox');span.setAttribute('aria-label','Intention');span.addEventListener('input',limited(span,300));
     const x=document.createElement('button');x.textContent='×';x.title='Remove';x.setAttribute('aria-label','Remove intention');
     x.style.cssText='position:absolute;top:-8px;right:-8px;background:#c08497;color:#fff;border:0;border-radius:50%;width:18px;height:18px;font-size:11px;line-height:1;transition:.2s;cursor:pointer';
     x.addEventListener('click',()=>{card.remove();checkMemoriesEmpty();scheduleSave();});
-    card.append(span,x);removable(x);box.appendChild(card);scheduleSave();
+    const chk=document.createElement('button');chk.type='button';chk.className='shrine-check';
+    const setA=on=>{card.classList.toggle('achieved',on);chk.textContent=on?'✓':'○';chk.setAttribute('aria-pressed',String(on));chk.title=on?'Achieved. Click to undo':'Mark as achieved';chk.setAttribute('aria-label',chk.title);};
+    setA(!!achieved);
+    chk.addEventListener('click',()=>{const on=!card.classList.contains('achieved');setA(on);if(on)toast('Intention achieved','award');scheduleSave();});
+    card.append(chk,span,x);removable(x);box.appendChild(card);scheduleSave();
   }
   function checkMemoriesEmpty(){
     const box=$id('shrineMemories');
@@ -2418,8 +2507,8 @@ const Shrine=(function(){
   }
 
   let affIdx=0,affPaused=false;
-  function rotateAff(){
-    if(affPaused||document.body.dataset.view!=='shrine')return;
+  function rotateAff(force){
+    if((affPaused&&!force)||document.body.dataset.view!=='shrine')return;
     const favs=getFavorites().map(f=>({text:f.text,src:f.label}));
     const own=Array.from(document.querySelectorAll('#shrineQuotes .shrine-quote-text')).map(x=>x.textContent.trim()).filter(Boolean).map(t=>({text:t,src:'my affirmation'}));
     const pool=[...favs,...own];
@@ -2521,10 +2610,29 @@ const Shrine=(function(){
       }}).then(canvas=>{const a=document.createElement('a');a.href=canvas.toDataURL('image/png');a.download='my-shrine.png';a.click();toast('PNG exported','image');}).catch(()=>toast('Export failed','alert-circle'));
     }
     $id('shrineExportPdf').addEventListener('click',()=>{toast('Print dialog — choose “Save as PDF”','file-text');setTimeout(()=>window.print(),400);});
+    $id('shrineMood').addEventListener('change',e=>{setMood(e.target.value);scheduleSave();});
+    $id('shrineMenu').addEventListener('change',e=>{
+      const c=e.target.closest('[data-sec]');if(!c)return;
+      const h=new Set(S_.hidden);if(c.checked)h.delete(c.dataset.sec);else h.add(c.dataset.sec);
+      setHidden([...h]);fitCollage();scheduleSave();
+    });
+    document.addEventListener('click',e=>{const m=$id('shrineMenu');if(m.open&&!m.contains(e.target))m.open=false;});
+    $id('shrinePresent').addEventListener('click',()=>present(true));
+    $id('shrineExit').addEventListener('click',()=>present(false));
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('shrine-presenting'))present(false);});
+    document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('shrine-presenting'))present(false);});
+    const af=$id('shrineAffirm');
+    af.addEventListener('click',()=>rotateAff(true));
+    af.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();rotateAff(true);}});
     $id('shrineClear').addEventListener('click',()=>{
       if(!confirm('Clear all photos, intentions, affirmations and offerings? (Colors, title & section names stay.)'))return;
+      flush();const snap=localStorage.getItem(KEY);
       document.querySelectorAll('#shrinePhotoGrid .shrine-photo, #shrineMemories .shrine-memory, #shrineQuotes .shrine-quote, #shrineOfferings .shrine-offering').forEach(n=>n.remove());
       showPhotoHint();checkMemoriesEmpty();checkQuotesEmpty();scheduleSave();
+      if(snap&&window.UI&&UI.toast)UI.toast('Shrine cleared','trash-2',{label:'Undo',fn:()=>{
+        try{localStorage.setItem(KEY,snap);}catch(e){return;}
+        clearTimeout(saveTimer);load();refreshDynamic();
+      }});
     });
     const TITLE_LEN={shrineTitle:80,shrineSubtitle:140,shrineTitleFocus:40,shrineTitlePhotos:40,shrineTitleMemories:40,shrineTitleQuotes:40,shrineTitleWisdom:40};
     ['shrineTitle','shrineSubtitle','shrineTitleFocus','shrineTitlePhotos','shrineTitleMemories','shrineTitleQuotes','shrineTitleWisdom'].forEach(id=>{
@@ -2701,6 +2809,37 @@ const Cal={
   });
 })();
 
+/* ===== Install as an app (PWA) ===== */
+const PWA={
+  deferred:null,
+  standalone:()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,
+  syncColor(){
+    const m=$('themeColor');if(!m)return;
+    const c=getComputedStyle(document.body).getPropertyValue('--bg').trim();if(c)m.setAttribute('content',c);
+  },
+  persist(){try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}},
+  init(){
+    const btn=$('installBtn'),hint=$('installHint');
+    const refresh=()=>{
+      const done=this.standalone();
+      btn.style.display=(this.deferred&&!done)?'':'none';
+      hint.textContent=done?'You are using the installed app.':this.deferred?'':location.protocol==='file:'?'Install becomes available once this app is hosted over https.':'To install, open your browser menu and choose Install app or Add to Home screen.';
+    };
+    window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();this.deferred=e;refresh();});
+    window.addEventListener('appinstalled',()=>{this.deferred=null;refresh();UI.toast('App installed','download');this.persist();});
+    btn.addEventListener('click',async()=>{
+      if(!this.deferred)return;
+      this.deferred.prompt();try{await this.deferred.userChoice;}catch(e){}
+      this.deferred=null;refresh();
+    });
+    refresh();if(this.standalone())this.persist();
+    try{matchMedia('(prefers-color-scheme: light)').addEventListener('change',()=>this.syncColor());}catch(e){}
+    this.syncColor();
+    const ok=location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1';
+    if('serviceWorker' in navigator&&ok)navigator.serviceWorker.register('sw.js').catch(e=>console.warn('Offline mode unavailable',e));
+  }
+};
+
 /* ===== Boot ===== */
 document.addEventListener('DOMContentLoaded',()=>{
   const failed=[];
@@ -2720,6 +2859,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   boot('Timer',()=>Timer.init());
   boot('Breath',()=>Breath.init());
   boot('Calendar',()=>Cal.init());
+  boot('PWA',()=>PWA.init());
   boot('Shrine',()=>Shrine.init());
   boot('App.refresh',()=>App.refresh());
   try{icons();}catch(e){console.warn('Icon load failed',e);}
