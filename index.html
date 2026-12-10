@@ -13,8 +13,89 @@
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>Focus Dashboard</title>
-<link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
-<script src="https://unpkg.com/lucide@0.383.0/dist/umd/lucide.min.js"></script>
+
+<link href="tailwind.min.css" rel="stylesheet">
+<script>
+/* Capacitor only: keep a native copy of saved data and restore it if localStorage was wiped. */
+(function(){
+  var P=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Preferences;
+  if(!P)return;
+  var KEYS=['focus_dashboard_v1','focus_reflect_hidden'];
+  var proto=Storage.prototype,set=proto.setItem,remove=proto.removeItem;
+  var missing=KEYS.filter(function(k){return localStorage.getItem(k)===null;});
+  var ready=false,restoring=false;
+  function warn(e){console.warn('Native backup failed',e);}
+  function copy(k,v){P.set({key:k,value:v}).catch(warn);}
+  proto.setItem=function(k,v){
+    var ours=this===localStorage&&KEYS.indexOf(k)>-1;
+    if(ours&&restoring)return; /* don't let the page being reloaded overwrite restored data */
+    set.call(this,k,v);
+    if(ours&&ready)copy(k,String(v));
+  };
+  proto.removeItem=function(k){
+    remove.call(this,k);
+    if(this===localStorage&&ready&&KEYS.indexOf(k)>-1)P.remove({key:k}).catch(warn);
+  };
+  Promise.all(missing.map(function(k){return P.get({key:k});})).then(function(res){
+    var found=false;
+    res.forEach(function(r,i){if(r&&r.value!==null){set.call(localStorage,missing[i],r.value);found=true;}});
+    if(found){restoring=true;location.reload();return;}
+    ready=true;
+    KEYS.forEach(function(k){var v=localStorage.getItem(k);if(v!==null)copy(k,v);});
+  }).catch(warn);
+})();
+</script>
+<script>
+/* The shrine (with its photos) lives in IndexedDB, which holds far more than localStorage. */
+(function(){
+  var KEY='focus_shrine_v1',proto=Storage.prototype,get=proto.getItem,set=proto.setItem,del=proto.removeItem;
+  var db=null,cache=null,last=Promise.resolve(),timer;
+  var plugins=window.Capacitor&&window.Capacitor.Plugins,FS=plugins&&plugins.Filesystem;
+  function write(v){
+    return new Promise(function(ok,no){
+      var t=db.transaction('kv','readwrite');
+      if(v===null)t.objectStore('kv').delete(KEY);else t.objectStore('kv').put(v,KEY);
+      t.oncomplete=ok;t.onabort=t.onerror=function(){no(t.error);};
+    });
+  }
+  function nativeCopy(){ /* second copy in the app's own files (Android only) */
+    if(!FS)return;
+    clearTimeout(timer);
+    timer=setTimeout(function(){FS.writeFile({path:'shrine.json',directory:'DATA',encoding:'utf8',data:cache||''}).catch(console.warn);},1000);
+  }
+  function save(v){
+    cache=v;nativeCopy();last=write(v);
+    last.catch(function(e){console.warn(e);alert('Your latest shrine change could not be saved. Free up some space and try again.');});
+  }
+  function mine(o,k){return db&&o===localStorage&&k===KEY;}
+  proto.getItem=function(k){return mine(this,k)?cache:get.call(this,k);};
+  proto.setItem=function(k,v){if(mine(this,k))save(String(v));else set.call(this,k,v);};
+  proto.removeItem=function(k){if(mine(this,k))save(null);else del.call(this,k);};
+  window.bigFlush=function(){return last;};
+  window.bigReady=new Promise(function(done){
+    var open;
+    try{open=indexedDB.open('focus_big',1);}catch(e){return done();}
+    open.onupgradeneeded=function(){open.result.createObjectStore('kv');};
+    open.onerror=function(){done();}; /* falls back to localStorage */
+    open.onsuccess=function(){
+      var d=open.result,req=d.transaction('kv').objectStore('kv').get(KEY);
+      req.onerror=function(){done();};
+      req.onsuccess=function(){
+        var old=get.call(localStorage,KEY),stored=req.result;
+        function use(v){db=d;cache=v;done();}
+        if(old!==null){ /* move existing data; delete the old copy only once the new one is written */
+          db=d;write(old).then(function(){del.call(localStorage,KEY);if(plugins&&plugins.Preferences)plugins.Preferences.remove({key:KEY});use(old);nativeCopy();},function(){db=null;done();});
+          db=null;
+        }else if(stored!==undefined)use(stored);
+        else if(FS)FS.readFile({path:'shrine.json',directory:'DATA',encoding:'utf8'}).then(function(r){var v=r.data||null;db=d;if(v)save(v);use(v);},function(){use(null);});
+        else use(null);
+      };
+    };
+  });
+})();
+</script>
+<script src="lucide.min.js"></script>
+
 <style>
 :root{--bg:#0f172a;--card:#1e293b;--card2:#273449;--line:#334155;--text:#e2e8f0;--mute:#94a3b8;--bad:#f87171;--acc:#fbbf24;--acc2:#fbbf24;--accd:rgba(251,191,36,.12);--onacc:#0f172a}
 body[data-view=bible]{--acc:#60a5fa;--acc2:#fbbf24;--accd:rgba(96,165,250,.13)}
@@ -889,7 +970,17 @@ body[data-view=calendar]{--acc:#38bdf8;--acc2:#a5b4fc;--accd:rgba(56,189,248,.14
           </div>
           <button class="btn btn-acc mt-3" id="rSave"><i data-lucide="save" class="w-4 h-4"></i>Save entry</button>
         </div>
-        <h2 class="text-lg font-semibold mb-3">Past entries</h2>
+        <div class="card mb-6">
+          <h2 class="font-semibold mb-3">Prompts &amp; questions</h2>
+          <div id="pCats" class="mb-3" style="display:flex;gap:.4rem;flex-wrap:wrap"></div>
+          <p id="pText" class="acc mb-2"></p>
+          <textarea id="pAns" rows="3" placeholder="Your answer" aria-labelledby="pText" style="width:100%"></textarea>
+          <div class="mt-3" style="display:flex;gap:.5rem;flex-wrap:wrap">
+            <button type="button" class="btn btn-acc" id="pSave">Save answer</button>
+            <button type="button" class="btn" id="pNext">Another question</button>
+          </div>
+        </div>
+        <div id="reflHead"><h2 class="text-lg font-semibold">Past entries</h2></div>
         <div id="reflList" class="grid gap-4"></div>
       </section>
 
@@ -1194,6 +1285,22 @@ M(`Grit, Resilience & Breaking Generational Chains`,['Growth','Work'],`The path 
 M(`Grit, Resilience & Breaking Generational Chains`,['Growth','Freedom'],`To achieve exceptional results, you must become comfortable with the isolation that comes from walking away from the mediocre crowd.`),
 M(`Grit, Resilience & Breaking Generational Chains`,['Growth','Work'],`Do not ask for a lighter load; build a stronger spine. The world will always have weight to carry.`)
 );
+
+/* ===== Native (Capacitor) helpers ===== */
+const NATIVE=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+/* Writes a temporary file and opens Android's share sheet so the user can choose where to keep it. */
+async function shareFile(name,data,isText){
+  const P=window.Capacitor.Plugins;
+  if(!P.Filesystem||!P.Share)throw new Error('Filesystem or Share plugin missing');
+  const opts={path:name,data,directory:'CACHE'};
+  if(isText)opts.encoding='utf8';
+  const {uri}=await P.Filesystem.writeFile(opts);
+  await P.Share.share({title:name,files:[uri]});
+}
+function shareFailed(e){
+  if(/cancel/i.test(e&&e.message))return;
+  console.warn('Export failed',e);UI.toast('Export failed','alert-circle');
+}
 
 /* ===== Store ===== */
 const Store={
@@ -1766,8 +1873,9 @@ const Review={
     const stat=(l,v)=>`<div class="card"><div class="mute text-xs">${l}</div><div class="text-2xl font-semibold acc">${v}</div></div>`;
     $('reflStats').innerHTML=stat('Focus today',Math.round((S.focusLog[today()]||0)/60)+'m')+stat('Sessions completed',sessions)+stat('Goals completed',S.goals.filter(g=>Goals.done(g)).length+S.archived.length)+stat('Reflections logged',S.reflections.length)+stat('Day streak',this.streak()+'d');
     $('reflList').innerHTML=S.reflections.length?S.reflections.map(r=>`<div class="card" data-r="${r.id}">
-      <div class="flex items-center justify-between mb-3"><span class="acc font-semibold text-sm">${new Date(r.ts).toLocaleString()}</span><button class="ib del" data-rd aria-label="Delete entry"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div>
-      <div class="grid gap-3 md:grid-cols-2">${this.fields.filter(f=>r[f[1]]).map(f=>`<div><div class="mute text-xs mb-1">${f[2]}</div><div class="text-sm" style="white-space:pre-wrap">${esc(r[f[1]])}</div></div>`).join('')}</div></div>`).join('')
+      <div class="flex items-center justify-between mb-3"><span class="acc font-semibold text-sm">${new Date(r.ts).toLocaleString([],{dateStyle:'medium',timeStyle:'short'})}</span><button class="ib del" data-rd aria-label="Delete entry"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div>
+      ${r.q&&r.ans?`<div class="mb-3"><div class="text-sm acc mb-1">${esc(r.q)}</div><div class="text-sm" style="white-space:pre-wrap">${esc(r.ans)}</div></div>`:''}
+      <div class="grid gap-3 md:grid-cols-2">${this.fields.concat([['','grat','Grateful for']]).filter(f=>r[f[1]]).map(f=>`<div><div class="mute text-xs mb-1">${f[2]}</div><div class="text-sm" style="white-space:pre-wrap">${esc(r[f[1]])}</div></div>`).join('')}</div></div>`).join('')
       :'<div class="card mute text-center">No entries yet. Write your first end-of-day review above.</div>';
     icons();
   },
@@ -1779,6 +1887,33 @@ const Review={
     });
     $('reflList').addEventListener('click',e=>{const b=e.target.closest('[data-rd]');if(!b||!confirm('Delete this entry?'))return;S.reflections=S.reflections.filter(r=>r.id!==b.closest('[data-r]').dataset.r);Store.save();this.render();});
     this.render();
+  }
+};
+
+/* ===== Prompts & questions ===== */
+const Prompts={
+  sets:{
+    Gratitude:['What small thing made today better?','Who are you thankful for right now, and why?','What do you have today that you once hoped for?','What went right that you almost overlooked?'],
+    Growth:['What did you learn about yourself today?','What are you avoiding, and what is one small first step?','When did you feel most capable recently?','What would you try if you knew you could start again?'],
+    Faith:['Which verse or saying stayed with you today?','Where did you see something good you did not cause?','What do you want to let go of in prayer or quiet?','How could you serve someone this week?'],
+    Calm:['What is weighing on you, and what part can you control?','What helped you feel at peace lately?','What can wait until tomorrow?','What would you tell a friend feeling as you do?']
+  },
+  cat:'Gratitude',i:0,
+  draw(){
+    $('pCats').innerHTML=Object.keys(this.sets).map(c=>`<button type="button" class="chip${c===this.cat?' active':''}" data-cat="${c}" aria-pressed="${c===this.cat}">${c}</button>`).join('');
+    $('pText').textContent=this.sets[this.cat][this.i];
+  },
+  init(){
+    this.i=new Date().getDate()%4;
+    $('pCats').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(!b)return;this.cat=b.dataset.cat;this.draw();});
+    $('pNext').addEventListener('click',()=>{this.i=(this.i+1)%this.sets[this.cat].length;this.draw();});
+    $('pSave').addEventListener('click',()=>{
+      const ans=$('pAns').value.trim();
+      if(!ans)return UI.toast('Write an answer first','alert-circle');
+      S.reflections.unshift({id:uid(),ts:Date.now(),q:this.sets[this.cat][this.i],ans});
+      Store.save();$('pAns').value='';Review.render();UI.toast('Answer saved','notebook-pen');
+    });
+    this.draw();
   }
 };
 
@@ -1954,7 +2089,7 @@ const App={
       g.created=g.created||today();g.touched=g.touched||g.created;
     });
     ['tags','archived','media','reflections','customQuotes','favs'].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[];});
-    ['tags','media','reflections','customQuotes','favs'].forEach(k=>{S[k]=S[k].filter(x=>x&&typeof x==='object');});
+    ['tags','media','reflections','customQuotes'].forEach(k=>{S[k]=S[k].filter(x=>x&&typeof x==='object');});
     S.favs=S.favs.filter(x=>typeof x==='string');
     S.events=(Array.isArray(S.events)?S.events:[]).filter(e=>e&&typeof e==='object'&&/^\d{4}-\d{2}-\d{2}$/.test(e.date||'')).map(e=>({id:e.id||uid(),title:String(e.title||'Untitled').slice(0,120),date:e.date,time:/^\d{2}:\d{2}$/.test(e.time||'')?e.time:'',tag:e.tag||'',repeat:['daily','weekly','monthly','yearly'].includes(e.repeat)?e.repeat:'none',doneOn:(e.doneOn&&typeof e.doneOn==='object')?e.doneOn:{}}));
     S.calMon=!!S.calMon;
@@ -1994,9 +2129,11 @@ const Chrome={
       try{if(window.Shrine&&Shrine.flush)Shrine.flush();}catch(e){}
       let shrine=null;try{shrine=JSON.parse(localStorage.getItem('focus_shrine_v1')||'null');}catch(e){}
       const payload={version:2,exported:new Date().toISOString(),dashboard:S,shrine};
-      const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+      const json=JSON.stringify(payload,null,2),name='focus-dashboard-backup-'+today()+'.json';
+      if(NATIVE){shareFile(name,json,true).catch(shareFailed);return;}
+      const blob=new Blob([json],{type:'application/json'});
       const url=URL.createObjectURL(blob);const a=document.createElement('a');
-      a.href=url;a.download='focus-dashboard-backup-'+today()+'.json';a.click();URL.revokeObjectURL(url);
+      a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);
       UI.toast('Backup downloaded','download');
     });
     $('importBtn').addEventListener('click',()=>$('importFile').click());
@@ -2019,7 +2156,7 @@ const Chrome={
           Object.keys(S).forEach(k=>{if(!(k in next))delete S[k];});
           Object.assign(S,next);
           Store.save();UI.toast('Data imported. Reloading…','upload');
-          setTimeout(()=>location.reload(),400);
+          window.bigFlush().then(()=>setTimeout(()=>location.reload(),400),()=>UI.toast('Import failed: not enough storage for the shrine.','alert-circle'));
         }catch(err){if(window.Shrine&&Shrine.freeze)Shrine.freeze(false);UI.toast(err&&err.message==='quota'?'Import failed: this backup is larger than the browser can store.':'Import failed. Choose a backup file from this dashboard.','alert-circle');}
       };
       reader.readAsText(f);e.target.value='';
@@ -2568,7 +2705,7 @@ const Shrine=(function(){
       if(e.key==='q'||e.key==='Q'){e.preventDefault();addQuote('',true);}
     });
     $id('shrineExportPng').addEventListener('click',()=>{
-      if(typeof html2canvas==='undefined'){const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';s.onload=()=>exportPng();document.head.appendChild(s);}else exportPng();
+      if(typeof html2canvas==='undefined'){const s=document.createElement('script');s.src='html2canvas.min.js';s.onload=()=>exportPng();document.head.appendChild(s);}else exportPng();
     });
     async function bakePhotos(){
       const out=[],cs=getComputedStyle(document.body);
@@ -2607,8 +2744,9 @@ const Shrine=(function(){
         st.textContent='#view-shrine .shrine-photo.filter-duotone::before,#view-shrine .shrine-photo.filter-duotone::after{display:none!important}#view-shrine .shrine-resize{display:none!important}';
         doc.head.appendChild(st);
         doc.querySelectorAll('#shrinePhotoGrid .shrine-photo').forEach((f,i)=>{const u=baked[i],im=f.querySelector('img');if(u&&im){im.src=u;im.style.setProperty('filter','none','important');}});
-      }}).then(canvas=>{const a=document.createElement('a');a.href=canvas.toDataURL('image/png');a.download='my-shrine.png';a.click();toast('PNG exported','image');}).catch(()=>toast('Export failed','alert-circle'));
+      }}).then(canvas=>{if(NATIVE)return shareFile('my-shrine.png',canvas.toDataURL('image/png').split(',')[1]).catch(shareFailed);const a=document.createElement('a');a.href=canvas.toDataURL('image/png');a.download='my-shrine.png';a.click();toast('PNG exported','image');}).catch(()=>toast('Export failed','alert-circle'));
     }
+    if(NATIVE)$id('shrineExportPdf').style.display='none';
     $id('shrineExportPdf').addEventListener('click',()=>{toast('Print dialog — choose “Save as PDF”','file-text');setTimeout(()=>window.print(),400);});
     $id('shrineMood').addEventListener('change',e=>{setMood(e.target.value);scheduleSave();});
     $id('shrineMenu').addEventListener('change',e=>{
@@ -2820,6 +2958,10 @@ const PWA={
   persist(){try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}},
   init(){
     const btn=$('installBtn'),hint=$('installHint');
+    if(NATIVE){btn.style.display=hint.style.display='none';this.syncColor();
+      /* Remove any service worker left over from an earlier build. */
+      if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(r=>r.forEach(x=>x.unregister())).catch(()=>{});
+      return;}
     const refresh=()=>{
       const done=this.standalone();
       btn.style.display=(this.deferred&&!done)?'':'none';
@@ -2840,6 +2982,39 @@ const PWA={
   }
 };
 
+/* ===== Android Back button ===== */
+(function(){
+  const app=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App;
+  if(!app)return;
+  const escape=()=>document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+  app.addListener('backButton',()=>{
+    const q=s=>document.querySelector(s);
+    if(q('#helpModal.open'))q('#helpModal').classList.remove('open');
+    else if(q('#shrineLightbox.show')||document.body.classList.contains('shrine-presenting'))escape();
+    else if(q('#tagPop:not(.hidden)'))q('#tagPop').classList.add('hidden');
+    else if(q('#nav.open'))q('#nav').classList.remove('open');
+    else if(document.body.dataset.view&&document.body.dataset.view!=='goals')UI.show('goals');
+    else app.exitApp();
+  });
+})();
+
+/* ===== Widget quotes ===== */
+(function(){
+  const prefs=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Preferences;
+  if(!prefs)return;
+  let last='';
+  const push=()=>{
+    const favs=S.favs.map(id=>Hub.items[id]).filter(Boolean);
+    const list=(favs.length?favs:Object.values(Hub.items).filter(i=>i.kind==='quote')).map(i=>({t:i.text,b:i.label}));
+    const value=JSON.stringify(list);
+    if(!list.length||value===last)return;
+    last=value;prefs.set({key:'focus_widget_quotes',value}).catch(e=>console.warn('Widget quotes not saved',e));
+  };
+  const save=Store.save;
+  Store.save=function(){save.apply(this,arguments);push();};
+  window.addEventListener('load',push);
+})();
+
 /* ===== Boot ===== */
 document.addEventListener('DOMContentLoaded',()=>{
   const failed=[];
@@ -2855,16 +3030,34 @@ document.addEventListener('DOMContentLoaded',()=>{
   boot('Logic',()=>Logic.init());
   boot('Eastern',()=>Eastern.init());
   boot('Media',()=>Media.init());
-  boot('Review',()=>Review.init());
+  boot('Review',()=>Review.init());boot('Prompts',()=>Prompts.init());
   boot('Timer',()=>Timer.init());
   boot('Breath',()=>Breath.init());
   boot('Calendar',()=>Cal.init());
   boot('PWA',()=>PWA.init());
-  boot('Shrine',()=>Shrine.init());
+  boot('Shrine',()=>window.bigReady.then(()=>Shrine.init()).catch(e=>console.warn('Shrine failed to start',e)));
   boot('App.refresh',()=>App.refresh());
   try{icons();}catch(e){console.warn('Icon load failed',e);}
   if(failed.length){try{UI.toast('Part of the dashboard did not start: '+failed.join(', '),'alert-circle');}catch(e){}}
 });
 </script>
+<script>
+/* Simple privacy toggle: hides the saved reflection entries until you tap Show. */
+document.addEventListener('DOMContentLoaded',()=>{
+  const list=document.getElementById('reflList');
+  if(!list)return;
+  const KEY='focus_reflect_hidden',btn=document.createElement('button');
+  btn.type='button';btn.className='btn';
+  document.getElementById('reflHead').append(btn);
+  let hidden=false;try{hidden=localStorage.getItem(KEY)==='1';}catch(e){}
+  const draw=()=>{list.style.display=hidden?'none':'';const extra=document.getElementById('reflExtra');if(extra)extra.style.display=hidden?'none':'';btn.textContent=hidden?'Show entries':'Hide entries';btn.setAttribute('aria-pressed',hidden);};
+  btn.addEventListener('click',()=>{hidden=!hidden;try{localStorage.setItem(KEY,hidden?'1':'0');}catch(e){}draw();});
+  draw();
+});
+</script>
+<style>
+#reflHead{display:flex;align-items:center;justify-content:space-between;gap:.75rem;margin-bottom:.75rem}
+@media (max-width:767px){#reflStats>:last-child:nth-child(odd){grid-column:1/-1}}
+</style>
 </body>
 </html>
